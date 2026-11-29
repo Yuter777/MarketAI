@@ -7,11 +7,12 @@ import { useGame } from '../../store/gameStore';
 import { useSettings } from '../../store/settings';
 import { Avatar, avatarKind } from '../components/Avatar';
 import { CardBack, CardFace } from '../components/Card';
-import { GoldButton, Modal } from '../components/Modal';
+import { GoldButton } from '../components/Modal';
 import type { Pt, TableLayout } from '../layout';
 import { teamName } from '../names';
 import { SPEED } from '../useGameDriver';
 import { HUMAN } from './logic';
+import { FinalStandings, RoundSummary } from './RoundSummary';
 
 /** Cards fly from the deck to every player (80 ms apart), then the trump card turns over. */
 export function DealOverlay({ g, L, onDone }: { g: GameState; L: TableLayout; onDone: () => void }) {
@@ -85,12 +86,12 @@ export function DealOverlay({ g, L, onDone }: { g: GameState; L: TableLayout; on
 }
 
 /** Big faded writing in the middle of the table that waits for a tap. */
-export function TapToContinue({ L }: { L: TableLayout }) {
+export function TapToContinue({ L, silent = false }: { L: TableLayout; silent?: boolean }) {
   const t = useT();
   const tapScreen = useGame((s) => s.tapScreen);
   return (
     <button type="button" className="absolute inset-0 z-[80] cursor-pointer" onClick={tapScreen} aria-label={t('tapToStart')}>
-      <motion.span
+      {!silent && <motion.span
         className="table-writing absolute left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[26px]"
         style={{ top: L.trick.y + L.trick.h / 2 }}
         initial={{ opacity: 0 }}
@@ -98,7 +99,7 @@ export function TapToContinue({ L }: { L: TableLayout }) {
         transition={{ duration: 2, repeat: Infinity }}
       >
         {t('tapToStart')}
-      </motion.span>
+      </motion.span>}
     </button>
   );
 }
@@ -144,7 +145,7 @@ export function PenaltyFloats({ g, L }: { g: GameState; L: TableLayout }) {
   );
 }
 
-/** Round end: floats first, then "tap the screen" (or the "you are out" choice). */
+/** Round end: penalty floats, then everyone's points; then "tap the screen" (or the "you are out" choice). */
 export function RoundEndLayer({ g, L }: { g: GameState; L: TableLayout }) {
   const t = useT();
   const [ready, setReady] = useState(false);
@@ -152,30 +153,52 @@ export function RoundEndLayer({ g, L }: { g: GameState; L: TableLayout }) {
   const newGame = useGame((s) => s.newGame);
   const leave = useGame((s) => s.leaveToMenu);
   const round = g.roundResult?.round;
+  const [ended, setEnded] = useState(false);
   useEffect(() => {
     setReady(false);
-    const tm = setTimeout(() => setReady(true), 1700 * SPEED);
+    const tm = setTimeout(() => setReady(true), 2200 * SPEED);
     return () => clearTimeout(tm);
   }, [round]);
-  if (g.phase !== 'roundEnd' || !g.active[HUMAN]) return null;
+  useEffect(() => {
+    if (g.phase !== 'gameOver') return;
+    const tm = setTimeout(() => setEnded(true), GAME_OVER_DELAY_MS * SPEED);
+    return () => clearTimeout(tm);
+  }, [g.phase]);
+  if (!g.roundResult || (g.phase !== 'roundEnd' && g.phase !== 'gameOver')) return null;
+  // At the very end the summary shows until the game-over screen takes over.
+  if (g.phase === 'gameOver') return ended ? null : <RoundSummary key={round} g={g} L={L} />;
+  if (!g.active[HUMAN]) return <RoundSummary key={round} g={g} L={L} />;
   const humanOut = g.teams[g.players[HUMAN].team].out;
-  if (!ready) return null;
-  if (humanOut) {
-    return (
-      <Modal open>
-        <div className="mb-4 text-center text-xl font-black">{t('youOut')}</div>
-        <div className="flex flex-wrap justify-center gap-2">
-          <GoldButton onClick={() => play({ type: 'nextRound' })}>{t('watch')}</GoldButton>
-          <GoldButton onClick={newGame}>{t('playAgain')}</GoldButton>
-          <button type="button" className="px-3 text-white/70 underline" onClick={leave}>
-            {t('menu')}
-          </button>
-        </div>
-      </Modal>
-    );
-  }
-  return <TapToContinue L={L} />;
+  const footer = !ready ? null : humanOut ? (
+    <div className="flex flex-col items-center gap-2">
+      <div className="text-center text-[16px] font-black text-rose-200">{t('youOut')}</div>
+      <div className="flex flex-wrap justify-center gap-2">
+        <GoldButton onClick={() => play({ type: 'nextRound' })}>{t('watch')}</GoldButton>
+        <GoldButton onClick={newGame}>{t('playAgain')}</GoldButton>
+        <button type="button" className="px-3 text-white/70 underline" onClick={leave}>
+          {t('menu')}
+        </button>
+      </div>
+    </div>
+  ) : (
+    <motion.div
+      className="text-center text-[17px] font-black text-white/70"
+      animate={{ opacity: [0.5, 1, 0.5] }}
+      transition={{ duration: 2, repeat: Infinity }}
+    >
+      {t('tapToStart')}
+    </motion.div>
+  );
+  return (
+    <>
+      {ready && !humanOut && <TapToContinue L={L} silent />}
+      <RoundSummary key={round} g={g} L={L} footer={footer} />
+    </>
+  );
 }
+
+/** The last round's summary stays this long before the game-over screen. */
+const GAME_OVER_DELAY_MS = 4200;
 
 const CONFETTI_COLORS = ['#f5e04a', '#7ed957', '#ff6b6b', '#5ec8ff', '#ffffff', '#ff9f43'];
 
@@ -216,22 +239,23 @@ export function GameOverLayer({ g, L }: { g: GameState; L: TableLayout }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     if (g.phase !== 'gameOver') return;
-    const tm = setTimeout(() => setShow(true), 1500 * SPEED);
+    const tm = setTimeout(() => setShow(true), GAME_OVER_DELAY_MS * SPEED);
     return () => clearTimeout(tm);
   }, [g.phase]);
   if (g.phase !== 'gameOver' || !show) return null;
   const won = g.winnerTeam === g.players[HUMAN].team;
   const winnerSeat = g.winnerTeam >= 0 ? g.teams[g.winnerTeam].members[0] : HUMAN;
   return (
-    <motion.div className="absolute inset-0 z-[150] grid place-items-center bg-black/55" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <motion.div className="absolute inset-0 z-[150] grid place-items-center bg-[#0b1a2b]/85" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       {won && <Confetti w={L.w} h={L.h} />}
-      <div className="relative flex flex-col items-center gap-3 px-6 text-center">
+      <div className="relative flex max-h-full flex-col items-center gap-2.5 overflow-y-auto px-4 py-4 text-center">
         <motion.div initial={{ scale: 0.4 }} animate={{ scale: [0.4, 1.25, 1.1] }} transition={{ duration: 0.9 }}>
-          <Avatar kind={avatarKind(winnerSeat)} size={Math.round(L.avatar * 1.8)} />
+          <Avatar kind={avatarKind(winnerSeat)} size={Math.round(L.avatar * 1.5)} />
         </motion.div>
         <div className="text-[32px] font-black text-[#f5e04a] drop-shadow">{won ? t('youWon') : t('youLost')}</div>
         {g.winnerTeam >= 0 && <div className="text-lg font-bold text-white/85">{t('winnerIs', { name: teamName(g, g.winnerTeam, lang) })}</div>}
-        <div className="mt-2 flex gap-3">
+        <FinalStandings g={g} width={Math.min(L.w - 32, 400)} />
+        <div className="mt-1 flex gap-3">
           <GoldButton onClick={newGame}>{t('playAgain')}</GoldButton>
           <GoldButton onClick={() => setScreen('home')}>{t('menu')}</GoldButton>
         </div>

@@ -16,6 +16,8 @@ o'xshatilmagan (Google Play "impersonation" qoidasi). Shrift: Nunito (SIL Open F
   uradi, aks holda yopiq tashlanadi. Noto'g'ri harakatda karta titraydi.
 - Pastda ramkasiz katta kartalar yelpig'ichi; koloda va ostidagi kozir karta doim chap chetda, sizning vzyatkalaringiz o'ng chetda
 - Yumshoq, past ovozlar: karta qo'yilganda yengil "tuk", vzyatkada shishasimon "tink", g'alabada marimba ohangi
+- Raund oxirida natijalar jadvali: har bir o'yinchining ochkosi (sanab chiqadi, 120 dan chiziq), vzyatkalar soni, jarima va
+  jami; o'yin oxirida yakuniy jadval (o'rinlar, yutilgan raundlar, chiqib ketganlar)
 - Bosh ekran — stol ustidagi sozlamalar paneli (◀ qiymat ▶), "i" (ilova haqida, statistika), "?" (qoidalar)
 - AI "gapiradi" (20 ta ibora × 3 til), kombinatsiya banneri, tarqatish va kozir ochilish animatsiyasi,
   raund oxirida "+N" jarima raqamlari, birinchi o'yinda qisqa ko'rsatma
