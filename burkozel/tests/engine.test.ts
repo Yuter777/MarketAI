@@ -13,7 +13,7 @@ import {
   totalPointsInPlay,
 } from '../src/engine/game';
 import { beats, canBeat, findCover } from '../src/engine/rules';
-import { basePenalty, scoreRound } from '../src/engine/scoring';
+import { penaltyFor, scoreRound } from '../src/engine/scoring';
 import type { GameState } from '../src/engine/types';
 import { c, cs, position, rules } from './helpers';
 
@@ -341,40 +341,71 @@ describe('combinations', () => {
 });
 
 describe('penalties', () => {
-  it('0 points → 6, 1–30 → 4, 31+ → 2', () => {
-    expect(basePenalty(0)).toBe(6);
-    expect(basePenalty(1)).toBe(4);
-    expect(basePenalty(30)).toBe(4);
-    expect(basePenalty(31)).toBe(2);
-    expect(basePenalty(59)).toBe(2);
+  const sr = (points: number[], blind: boolean[] = points.map(() => false)) =>
+    scoreRound({ points, activeTeams: points.map((_, i) => i), blindTeams: blind, multiplier: 1 });
+
+  it('2 players: 60+ → 0, 40–59 → 2, 1–39 → 4, 0 → 6', () => {
+    expect(penaltyFor(60, 2)).toBe(0);
+    expect(penaltyFor(59, 2)).toBe(2);
+    expect(penaltyFor(40, 2)).toBe(2);
+    expect(penaltyFor(39, 2)).toBe(4);
+    expect(penaltyFor(1, 2)).toBe(4);
+    expect(penaltyFor(0, 2)).toBe(6);
+    expect(sr([61, 59]).penalties).toEqual([0, 2]);
+    expect(sr([81, 39]).penalties).toEqual([0, 4]);
+    expect(sr([120, 0]).penalties).toEqual([0, 6]);
   });
 
-  it('the winner gets nothing, the others by the table', () => {
-    const r = scoreRound({ points: [70, 30, 20, 0], activeTeams: [0, 1, 2, 3], blindTeams: [false, false, false, false], multiplier: 1 });
-    expect(r.winners).toEqual([0]);
-    expect(r.penalties).toEqual([0, 4, 4, 6]);
-  });
-
-  it('2 players: 61+ wins, the loser with 31+ gets 2', () => {
-    const r = scoreRound({ points: [61, 59], activeTeams: [0, 1], blindTeams: [false, false], multiplier: 1 });
-    expect(r.penalties).toEqual([0, 2]);
-  });
-
-  it('60:60 is an egg: no penalties, next round doubled', () => {
-    const r = scoreRound({ points: [60, 60], activeTeams: [0, 1], blindTeams: [false, false], multiplier: 1 });
-    expect(r.egg).toBe(true);
+  it('2 players 60:60 — both get nothing (no eggs)', () => {
+    const r = sr([60, 60]);
     expect(r.penalties).toEqual([0, 0]);
-    expect(r.nextMultiplier).toBe(2);
-    const r2 = scoreRound({ points: [100, 20], activeTeams: [0, 1], blindTeams: [false, false], multiplier: r.nextMultiplier });
-    expect(r2.penalties).toEqual([0, 8]);
-    expect(r2.nextMultiplier).toBe(1);
+    expect(r.winners).toEqual([0, 1]);
+    expect(r.egg).toBe(false);
+    expect(r.nextMultiplier).toBe(1);
+  });
+
+  it('3 players: 40+ → 0, 30–39 → 2, 1–29 → 4, 0 → 6', () => {
+    expect(penaltyFor(40, 3)).toBe(0);
+    expect(penaltyFor(39, 3)).toBe(2);
+    expect(penaltyFor(30, 3)).toBe(2);
+    expect(penaltyFor(29, 3)).toBe(4);
+    expect(penaltyFor(0, 3)).toBe(6);
+    expect(sr([50, 40, 30]).penalties).toEqual([0, 0, 2]);
+    expect(sr([91, 29, 0]).penalties).toEqual([0, 4, 6]);
+    expect(sr([40, 40, 40]).penalties).toEqual([0, 0, 0]);
+  });
+
+  it('4 players: 30+ → 0, 20–29 → 2, 1–19 → 4, 0 → 6', () => {
+    expect(penaltyFor(30, 4)).toBe(0);
+    expect(penaltyFor(29, 4)).toBe(2);
+    expect(penaltyFor(20, 4)).toBe(2);
+    expect(penaltyFor(19, 4)).toBe(4);
+    expect(penaltyFor(0, 4)).toBe(6);
+    const r = sr([70, 30, 20, 0]);
+    expect(r.penalties).toEqual([0, 0, 2, 6]);
+    expect(r.winners).toEqual([0, 1]);
+  });
+
+  it('2×2 teams use the two-player table', () => {
+    const r = scoreRound({ points: [55, 65], activeTeams: [0, 1], blindTeams: [false, false], multiplier: 1 });
+    expect(r.penalties).toEqual([2, 0]);
+  });
+
+  it('after someone drops out the table of the players left applies', () => {
+    // 4-seat game with team 1 out: three teams left → 3-player table
+    const r = scoreRound({ points: [45, 0, 35, 40], activeTeams: [0, 2, 3], blindTeams: [false, false, false, false], multiplier: 1 });
+    expect(r.penalties).toEqual([0, 0, 2, 0]);
   });
 
   it('blind play doubles penalties', () => {
-    const lose = scoreRound({ points: [100, 20], activeTeams: [0, 1], blindTeams: [false, true], multiplier: 1 });
-    expect(lose.penalties[1]).toBe(8);
-    const win = scoreRound({ points: [100, 20], activeTeams: [0, 1], blindTeams: [true, false], multiplier: 1 });
-    expect(win.penalties[1]).toBe(8);
+    expect(sr([100, 20], [false, true]).penalties[1]).toBe(8);
+    expect(sr([100, 20], [true, false]).penalties[1]).toBe(8);
+  });
+
+  it('a Bura that ends the round wins it even with few points', () => {
+    const r = scoreRound({ points: [25, 60], activeTeams: [0, 1], blindTeams: [false, false], multiplier: 1, forcedWinner: 0 });
+    expect(r.penalties).toEqual([0, 0]);
+    expect(r.winners).toEqual([0, 1]);
   });
 
   it('a player reaching 12 leaves the game; the last one standing wins', () => {

@@ -20,6 +20,12 @@ export function handOrder(g: GameState, sort: SortMode): Card[] {
 /** Cards worth highlighting: during a reply, only cards that are part of some beating set. */
 export function playableCards(g: GameState, selected: readonly Card[]): Set<Card> | null {
   if (!isHumanTurn(g) || g.blind[HUMAN]) return null;
+  if (g.phase === 'lead') {
+    // Once a card is picked, only cards of the same suit can join it.
+    if (selected.length === 0) return null;
+    const s = suitOf(selected[0]);
+    return new Set(g.hands[HUMAN].filter((c) => suitOf(c) === s));
+  }
   if (g.phase !== 'follow') return null;
   const out = new Set<Card>();
   const { beats } = followOptions(g, HUMAN);

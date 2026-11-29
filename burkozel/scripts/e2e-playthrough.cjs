@@ -64,6 +64,8 @@ const tag = `${mode}-${vw}x${vh}`;
         human,
         moves: human ? legalMoves(g) : [],
         selected: s.selected,
+        hand: g.hands[0],
+        version: s.version,
         plays: g.trick ? g.trick.plays.length : 0,
         winnerTeam: g.winnerTeam,
         humanTeam: g.players[0].team,
@@ -74,6 +76,7 @@ const tag = `${mode}-${vw}x${vh}`;
 
   let humanMoves = 0;
   let dragged = 0;
+  const history = [];
   let rounds = 0;
   const t0 = Date.now();
   for (let iter = 0; iter < 30000; iter++) {
@@ -129,6 +132,8 @@ const tag = `${mode}-${vw}x${vh}`;
       else if (s.phase === 'redeal' || s.phase === 'blind') move = moves[0];
       else if (s.phase === 'follow') move = moves.find((m) => m.type === 'beat') || moves.find((m) => m.type === 'discard');
       else move = moves[Math.floor(Math.random() * moves.length)];
+      history.push({ phase: s.phase, hand: s.hand, selected: s.selected, move });
+      if (history.length > 6) history.shift();
 
       if (move.type === 'redeal') {
         await page.locator('[role=dialog] button.btn-gold').first().click();
@@ -137,6 +142,9 @@ const tag = `${mode}-${vw}x${vh}`;
         await page.locator('button[aria-label="table"]').click();
       } else {
         const want = move.cards;
+        // If the position moved on since the move was chosen, choose again.
+        const fresh = await state();
+        if (!fresh || !fresh.human || !want.every((c) => fresh.hand.includes(c))) continue;
         // Every other single-card move is played by dragging the card up onto the table.
         if (want.length === 1 && humanMoves % 2 === 1) {
           const el = page.locator(`[data-card="${want[0]}"]`);
@@ -160,12 +168,24 @@ const tag = `${mode}-${vw}x${vh}`;
           const c = missing[0] ?? extraSel[0];
           if (c === undefined) break;
           const el = page.locator(`[data-card="${c}"]`);
-          const box = await el.boundingBox();
+          const box = await el.boundingBox({ timeout: 3000 }).catch(() => null);
+          if (!box) {
+            const dbg = await page.evaluate(() => { const st = window.__bk.useGame.getState(); return { phase: st.game.phase, turn: st.game.turn, intro: st.intro, hand: st.game.hands[0], selected: st.selected, trick: st.game.trick }; });
+            console.log('CARD NOT FOUND', c, JSON.stringify({ move, dbg }));
+            console.log('HISTORY', JSON.stringify(history, null, 0));
+            await shot('debug-missing');
+            throw new Error('card not found');
+          }
           await el.click({ position: { x: Math.max(4, box.width * 0.15), y: box.height * 0.3 }, force: true });
           await page.waitForTimeout(40);
         }
         if (humanMoves === 2) await once(`selected-${move.type}`);
-        await page.locator('button[aria-label="table"]').click();
+        // Use the action button above the hand when it is there, otherwise tap the table.
+        const action = page.locator('button.btn-gold.absolute');
+        if ((await action.count()) && humanMoves % 3 !== 0) {
+          if (!taken.has('action-button')) await once('action-button');
+          await action.first().click();
+        } else await page.locator('button[aria-label="table"]').click();
       }
       humanMoves++;
       await page.waitForTimeout(120);

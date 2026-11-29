@@ -16,7 +16,7 @@ const CONTENT: Record<Lang, Section[]> = {
     ['YURISH:', ["Yuruvchi **bir mastdagi** 1–4 kartani yuradi. Keyingi o'yinchi **aynan shuncha** karta qo'yadi: yo hammasini **uradi** (shu mastning kattarog'i yoki kozir bilan), yo yopiq **tashlaydi**.", "3–4 kishida stol ustidagi eng kuchli to'plamni urish kerak. **Oxirgi urgan** vzyatkani oladi, hech kim urmasa — yuruvchi."]],
     ["TO'LDIRISH:", ["Vzyatkadan keyin, uni olgandan boshlab, hamma qo'lini **4 tagacha** to'ldiradi. Koloda tugagach, kartalar tugaguncha o'ynaladi."]],
     ['KOMBINATSIYALAR:', ["**Bura** — 4 kozir. **Moskva** — 3 tuz, biri kozir tuz. **Molodka** — bitta oddiy mastdan 4 karta. **4 konca** — 4 ta o'nlik yoki tuz (sozlamada).", "Kombinatsiya egasi **navbatdan tashqari** 4 kartani birga yuradi. Ustuvorlik: Bura > Moskva > Molodka > 4 konca."]],
-    ['JARIMA BALLARI:', ["Eng ko'p ochko olgan jarima olmaydi. Qolganlar: 31 va undan ko'p — **2**, 1–30 — **4**, 0 — **6**.", "60:60 — **tuxum**: jarima yo'q, keyingi raund jarimalari ikki baravar."]],
+    ['JARIMA BALLARI:', ["**2 kishi va 2×2:** 60+ ochko — **0**, 40–59 — **2**, 1–39 — **4**, 0 — **6**.", "**3 kishi:** 40+ — **0**, 30–39 — **2**, 1–29 — **4**, 0 — **6**.", "**4 kishi:** 30+ — **0**, 20–29 — **2**, 1–19 — **4**, 0 — **6**.", "Kimdir chiqib ketsa, qolganlar soniga mos jadval ishlaydi."]],
     ['BOSHQARUV:', ["Kartani bosing — yurishda shu mastdagi kartalar birga tanlanadi, ortiqchasini bosib tushiring. Keyin **stol markazini** bosing.", "Javobda tanlangan kartalar ura olsa — **uriladi**, aks holda — **yopiq tashlanadi**."]],
   ],
   ru: [
@@ -27,7 +27,7 @@ const CONTENT: Record<Lang, Section[]> = {
     ['ХОД:', ['Ходящий кладёт 1–4 карты **одной масти**. Следующий кладёт **столько же**: либо **бьёт** все (старшей картой масти или козырем), либо **сбрасывает** рубашкой вверх.', 'Втроём и вчетвером бьют самый сильный набор на столе. Взятку берёт **последний побивший**, если никто не побил — ходивший.']],
     ['ДОБОР:', ['После взятки, начиная с взявшего, все добирают до **четырёх** карт. Когда колода кончится, играют до последней карты.']],
     ['КОМБИНАЦИИ:', ['**Бура** — 4 козыря. **Москва** — 3 туза, включая козырного. **Молодка** — 4 карты одной некозырной масти. **4 конца** — 4 десятки или туза (в настройках).', 'Владелец комбинации ходит **вне очереди** всеми 4 картами. Старшинство: Бура > Москва > Молодка > 4 конца.']],
-    ['ШТРАФНЫЕ ОЧКИ:', ['Набравший больше всех штрафа не получает. Остальные: 31 и больше — **2**, 1–30 — **4**, 0 — **6**.', '60:60 — **яйца**: штрафов нет, в следующем раунде штрафы удваиваются.']],
+    ['ШТРАФНЫЕ ОЧКИ:', ['**Вдвоём и 2×2:** 60+ очков — **0**, 40–59 — **2**, 1–39 — **4**, 0 — **6**.', '**Втроём:** 40+ — **0**, 30–39 — **2**, 1–29 — **4**, 0 — **6**.', '**Вчетвером:** 30+ — **0**, 20–29 — **2**, 1–19 — **4**, 0 — **6**.', 'Если кто-то выбыл, действует таблица для оставшихся.']],
     ['УПРАВЛЕНИЕ:', ['Нажмите на карту — при ходе выделятся все карты этой масти, лишние снимите нажатием. Затем нажмите на **центр стола**.', 'При ответе: если выбранные карты бьют — они **бьют**, иначе — **сбрасываются** рубашкой вверх.']],
   ],
   en: [
@@ -38,7 +38,7 @@ const CONTENT: Record<Lang, Section[]> = {
     ['PLAYING:', ['The leader plays 1–4 cards of **one suit**. The next player plays **the same number**: either **beats** them all (a higher card of the suit or a trump) or **throws** cards face down.', 'With 3–4 players you beat the strongest set on the table. The **last to beat** takes the trick; if nobody beats, the leader takes it.']],
     ['DRAWING:', ['After a trick, starting with its winner, everyone draws back up to **four**. When the deck is gone, play goes on to the last card.']],
     ['COMBINATIONS:', ['**Bura** — 4 trumps. **Moskva** — 3 aces including the trump ace. **Molodka** — 4 cards of one plain suit. **Four ends** — four tens or aces (optional).', 'Its owner leads all 4 cards **out of turn**. Order: Bura > Moskva > Molodka > Four ends.']],
-    ['PENALTY POINTS:', ['Most points — no penalty. The others: 31 or more — **2**, 1–30 — **4**, 0 — **6**.', '60:60 is **eggs**: no penalties, next round penalties are doubled.']],
+    ['PENALTY POINTS:', ['**2 players and 2×2:** 60+ points — **0**, 40–59 — **2**, 1–39 — **4**, 0 — **6**.', '**3 players:** 40+ — **0**, 30–39 — **2**, 1–29 — **4**, 0 — **6**.', '**4 players:** 30+ — **0**, 20–29 — **2**, 1–19 — **4**, 0 — **6**.', 'When someone is out, the table for the players left applies.']],
     ['CONTROLS:', ['Tap a card — when leading, all cards of that suit are picked; tap extra ones to drop them. Then tap the **middle of the table**.', 'When answering: if the chosen cards can beat, they **beat**; otherwise they are **thrown** face down.']],
   ],
 };

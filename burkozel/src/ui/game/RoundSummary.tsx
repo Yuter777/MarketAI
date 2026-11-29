@@ -93,7 +93,6 @@ export function RoundSummary({ g, L, footer }: { g: GameState; L: TableLayout; f
         <div className="text-[17px] font-black">{t('roundTitle', { n: r.round })}</div>
         {r.multiplier > 1 && <div className="rounded-full bg-amber-400 px-2 text-[13px] font-black text-black">×{r.multiplier}</div>}
       </div>
-      {r.egg && <div className="mb-2 rounded-xl bg-amber-400/15 px-3 py-1.5 text-center text-[14px] font-bold text-amber-200">{t('egg', { n: g.nextMultiplier })}</div>}
       <div className="flex flex-col gap-1.5">
         {rows.map((row, i) => {
           const delay = 1.0 + i * 0.12;
@@ -127,7 +126,7 @@ export function RoundSummary({ g, L, footer }: { g: GameState; L: TableLayout; f
                 </div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/10">
                   <motion.div
-                    className={['h-full rounded-full', row.winner ? 'bg-amber-300' : row.points <= 30 ? 'bg-rose-400' : 'bg-sky-300'].join(' ')}
+                    className={['h-full rounded-full', row.penalty === 0 ? 'bg-amber-300' : row.penalty <= 2 ? 'bg-sky-300' : row.penalty <= 4 ? 'bg-orange-300' : 'bg-rose-400'].join(' ')}
                     initial={{ width: 0 }}
                     animate={{ width: `${Math.min(100, (row.points / 120) * 100)}%` }}
                     transition={{ delay: (delay + 0.15) * SPEED, duration: 0.9 * SPEED, ease: 'easeOut' }}

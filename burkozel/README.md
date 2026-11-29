@@ -11,9 +11,12 @@ o'xshatilmagan (Google Play "impersonation" qoidasi). Shrift: Nunito (SIL Open F
 - Kombinatsiyalar: Bura, Moskva, Molodka, 4 konca
 - Sozlamalar: kozirni yashirish, qorong'ida o'yin, qayta tarqatish va boshqalar
 - **Portret (vertikal) ekran**: stol, avatarlar, vzyatka ustunlari, info panel va pastda ramkali qo'l
-- Boshqaruv (durak uslubi): kartani **yuqoriga sudrab stolga tashlang** (sudralayotgan karta kattalashadi), yoki kartani bosib
-  tanlang (yurishda shu mastdagi kartalar birga tanlanadi) va **stol markazini** bosing. Javobda tanlangan kartalar ura olsa —
-  uradi, aks holda yopiq tashlanadi. Noto'g'ri harakatda karta titraydi.
+- Boshqaruv (durak uslubi): kartani bosing — u ko'tariladi (bitta bosish = bitta karta; yurishda shu mastdagi kartalarni
+  qo'shish mumkin, boshqa mastlar xiralashadi). Qo'l ustida aniq tugma chiqadi: **Yurish / Urish / Tashlash / BURA!**;
+  yoki kartani yuqoriga **sudrab stolga tashlang** (sudralayotgan karta kattalashadi), yoki stol markazini bosing.
+  Tanlov to'liq bo'lmasa, tugma o'rnida "2 ta karta tanlang · 1/2" kabi yo'l-yo'riq turadi.
+- Avtomatik tanlash: Bura (yoki boshqa kombinatsiya) chiqsa — butun qo'l tanlanadi; yurishda hamma karta kozir bo'lsa — hammasi;
+  2+ karta bilan javob berishda — uradigan eng arzon to'plam (urolmasa — tashlash uchun eng arzon kartalar). Xohlasangiz o'zgartirasiz.
 - Pastda ramkasiz katta kartalar yelpig'ichi; koloda va ostidagi kozir karta doim chap chetda, sizning vzyatkalaringiz o'ng chetda
 - Yumshoq, past ovozlar: karta qo'yilganda yengil "tuk", vzyatkada shishasimon "tink", g'alabada marimba ohangi
 - Raund oxirida natijalar jadvali: har bir o'yinchining ochkosi (sanab chiqadi, 120 dan chiziq), vzyatkalar soni, jarima va
@@ -102,7 +105,15 @@ Ikonka va splash `assets/src/*.svg` dan yaratiladi: `npm run assets`.
   3–4 kishida stol ustidagi eng kuchli to'plamni urish kerak. Oxirgi urgan vzyatkani oladi, hech kim urmasa — yuruvchi.
 - Vzyatkadan keyin, uni olgandan boshlab, hamma qo'lini 4 tagacha to'ldiradi.
 - Kombinatsiyalar (navbatdan tashqari 4 kartani birga yurish): Bura (4 kozir) > Moskva (3 tuz, biri kozir) > Molodka (bir oddiy mastdan 4 karta) > 4 konca.
-- Raund oxirida eng ko'p ochko olgan yutadi. Qolganlar jarima oladi: 31+ → 2, 1–30 → 4, 0 → 6. 60:60 — "tuxum".
+- Raund oxirida jarima o'yinchilar soniga qarab (jami 120 ochko):
+
+  | O'yinchilar | 0 jarima | 2 | 4 | 6 |
+  |---|---|---|---|---|
+  | 2 va 2×2 | 60+ | 40–59 | 1–39 | 0 ochko |
+  | 3 | 40+ | 30–39 | 1–29 | 0 ochko |
+  | 4 | 30+ | 20–29 | 1–19 | 0 ochko |
+
+  Kimdir chiqib ketsa, qolganlar soniga mos jadval ishlaydi (4 → 3 → 2).
 - 12 jarimaga yetgan chiqib ketadi; oxirgi qolgan — g'olib.
 
 ## TAXMIN ro'yxati
@@ -117,9 +128,9 @@ Qoidalar o'yinchilar orasida farq qiladi. Quyidagilar men tanlagan variantlar (k
 6. Moskva: 3 ta tuz, ulardan biri kozir tuz (4 ta tuz ham Moskva hisoblanadi). "4 konca" — 4 ta 10 yoki tuz, sozlamada yoqiladi (standart holatda o'chiq).
 7. Kombinatsiyalar ustuvorligi: Bura > Moskva > Molodka > 4 konca. Teng bo'lsa — navbatda birinchi turgan oladi.
 8. Maxsus "Bura raundni yutadi": Bura bilan yurib vzyatkani olgan raundni yutadi. Qolganlar shu paytgacha to'plagan ochkolariga qarab jarima oladi.
-9. "Tuxum": hamma o'yinchida (yoki juftlikda) ochko teng bo'lsa (60:60, 40:40:40, 30×4), hech kim jarima olmaydi. Keyingi raund jarimalari ×2 bo'ladi, ketma-ket tuxumlarda ×4, ×8 gacha o'sadi.
-10. Bir nechta o'yinchi eng ko'p ochkoda teng bo'lsa (lekin hammasi emas), ularning hech biri jarima olmaydi.
-11. 0 ochko → 6 jarima, hatto o'yinchi 0 ochkoli vzyatka olgan bo'lsa ham.
+9. Jarima jadvali (2/3/4 o'yinchi) foydalanuvchi aytgani bo'yicha; "tuxum" (keyingi raund ×2) qoidasi yo'q — 60:60 da ikkalasi ham 0 oladi.
+10. Chegaraga yetgan har bir o'yinchi raund g'olibi hisoblanadi (statistika va kubok uchun).
+11. 0 ochko → 6 jarima, hatto o'yinchi 0 ochkoli vzyatka olgan bo'lsa ham. Kimdir chiqib ketgach, jadval qolganlar soniga qarab olinadi.
 12. Qorong'ida o'yin: faqat inson tanlaydi (AI hech qachon tanlamaydi). Qorong'ida faqat 1 karta bilan yuriladi. Javobda tanlangan kartalar urolsa — uradi, urolmasa — tashlanadi. Bunday o'yinchi kombinatsiya e'lon qilmaydi va qayta tarqatish so'ramaydi. Yutqazsa jarimasi ×2, yutsa raqiblariga ×2.
 13. Qayta tarqatish: tarqatilgan 4 kartasi jami 0 ochko bo'lgan o'yinchi so'rashi mumkin; bir raundda ko'pi bilan 3 marta. O'rta va Qiyin AI har doim so'raydi.
 14. Yopiq tashlangan kartalarni hech kim ko'rmaydi (vzyatkani olgan ham). AI ularni bilmaydi.

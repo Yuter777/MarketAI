@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { suitOf } from '../engine/deck';
-import { IllegalMoveError, applyMove, bestPlay, comboCandidates, createGame, maxLeadCount } from '../engine/game';
+import { IllegalMoveError, applyMove, bestPlay, comboCandidates, createGame, followOptions, maxLeadCount } from '../engine/game';
+import { cheapestDiscard, setKeepValue } from '../engine/ai/common';
+import { sumPoints } from '../engine/deck';
 import { allSameSuit, findCover } from '../engine/rules';
 import type { Card, GameEvent, GameState, Move } from '../engine/types';
 import { type SayKind, type TKey, randomLine, translate } from '../i18n';
@@ -98,6 +100,38 @@ function humanTurn(g: GameState): boolean {
   return (g.phase === 'lead' || g.phase === 'follow') && g.turn === HUMAN && g.active[HUMAN];
 }
 
+/**
+ * Cards picked for the human automatically, so a turn needs fewer taps:
+ * a combination (Bura…) on offer → the whole hand; a hand of nothing but
+ * trumps when leading → all of them; an answer with 2+ cards → the cheapest
+ * set that beats, or else the cheapest cards to throw. The player can change it.
+ */
+export function autoSelection(g: GameState): Card[] {
+  const hand = g.hands[HUMAN];
+  if (comboKindForHuman(g)) return hand.slice();
+  if (!humanTurn(g) || g.blind[HUMAN]) return [];
+  if (g.phase === 'lead') {
+    const allTrumps = hand.length >= 2 && hand.every((c) => suitOf(c) === g.trump);
+    return allTrumps && hand.length <= maxLeadCount(g) ? hand.slice() : [];
+  }
+  const k = g.trick!.count;
+  if (k < 2) return [];
+  const { beats } = followOptions(g, HUMAN);
+  if (beats.length > 0) {
+    let best = beats[0];
+    let bestCost = Infinity;
+    for (const set of beats) {
+      const cost = setKeepValue(set, g) - sumPoints(set) * 0.5;
+      if (cost < bestCost) {
+        bestCost = cost;
+        best = set;
+      }
+    }
+    return best.slice();
+  }
+  return cheapestDiscard(hand, k, g);
+}
+
 /** Play `cards` for the human: a lead, or (when answering) beat if they can, else throw them. */
 function playSelection(game: GameState, cards: Card[], play: (m: Move) => boolean): boolean {
   if (game.phase === 'lead') {
@@ -175,7 +209,7 @@ export const useGame = create<GameStore>((set, get) => {
         tableId: save.tableId ?? 1,
         resultRecorded: save.resultRecorded,
         intro: 'done',
-        selected: [],
+        selected: autoSelection(save.game),
         toast: null,
         banner: null,
         bubbles: {},
@@ -194,14 +228,10 @@ export const useGame = create<GameStore>((set, get) => {
         const need = game.phase === 'lead' ? 1 : game.trick!.count;
         next = selected.includes(c) ? selected.filter((x) => x !== c) : [...selected, c].slice(-need);
       } else if (game.phase === 'lead') {
+        // One tap = one card. More cards of the same suit can be added; another suit starts over.
         if (selected.includes(c)) next = selected.filter((x) => x !== c);
-        else if (selected.length > 0 && suitOf(selected[0]) === suitOf(c)) next = [...selected, c];
-        else {
-          // A new suit: pick up every card of that suit at once (drop extras with another tap).
-          const max = maxLeadCount(game);
-          const same = game.hands[HUMAN].filter((x) => suitOf(x) === suitOf(c) && x !== c);
-          next = [c, ...same].slice(0, max);
-        }
+        else if (selected.length > 0 && suitOf(selected[0]) === suitOf(c)) next = [...selected, c].slice(0, maxLeadCount(game));
+        else next = [c];
       } else {
         const need = game.trick!.count;
         next = selected.includes(c) ? selected.filter((x) => x !== c) : [...selected, c].slice(-need);
@@ -270,7 +300,7 @@ export const useGame = create<GameStore>((set, get) => {
     },
 
     finishDeal: () => {
-      set((s) => ({ intro: 'done', version: s.version + 1 }));
+      set((s) => ({ intro: 'done', selected: s.game ? autoSelection(s.game) : [], version: s.version + 1 }));
     },
 
     play: (move) => {
@@ -321,7 +351,7 @@ export const useGame = create<GameStore>((set, get) => {
       if (move.type === 'nextRound') intro = next.phase === 'blind' ? 'tap' : 'dealing';
       if (move.type === 'blind' && next.phase !== 'blind') intro = 'dealing';
       if (move.type === 'redeal' && move.redeal) intro = 'dealing';
-      set((s) => ({ game: next, selected: [], resultRecorded, intro, version: s.version + 1 }));
+      set((s) => ({ game: next, selected: intro === 'done' ? autoSelection(next) : [], resultRecorded, intro, version: s.version + 1 }));
       persistGame(next, resultRecorded, get().tableId);
       return true;
     },

@@ -106,7 +106,6 @@ export function TapToContinue({ L, silent = false }: { L: TableLayout; silent?: 
 
 /** "+4", "+6" rising from each player's penalty number at the end of a round. */
 export function PenaltyFloats({ g, L }: { g: GameState; L: TableLayout }) {
-  const t = useT();
   const r = g.roundResult;
   if (!r || (g.phase !== 'roundEnd' && g.phase !== 'gameOver')) return null;
   const floats: { seat: number; n: number }[] = [];
@@ -131,16 +130,6 @@ export function PenaltyFloats({ g, L }: { g: GameState; L: TableLayout }) {
           </motion.div>
         );
       })}
-      {r.egg && (
-        <motion.div
-          className="table-writing absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[28px] text-amber-200"
-          style={{ top: L.trick.y + 10 }}
-          initial={{ opacity: 0, scale: 0.6 }}
-          animate={{ opacity: 1, scale: 1 }}
-        >
-          {t('egg', { n: g.nextMultiplier })}
-        </motion.div>
-      )}
     </div>
   );
 }
