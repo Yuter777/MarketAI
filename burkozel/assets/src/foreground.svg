@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<g transform="translate(0 34)">
+  <g transform="rotate(-13 512 640)">
+    <rect x="330" y="300" width="250" height="350" rx="30" fill="#fffdf8" stroke="#c9c2b4" stroke-width="7"/>
+    <text x="368" y="372" font-family="Georgia, serif" font-weight="700" font-size="62" fill="#c8102e">T</text>
+    <path transform="translate(395 420) scale(1.2)" d="M50 92 C30 74 5 58 5 33 C5 17 17 6 31 6 C40 6 46 11 50 19 C54 11 60 6 69 6 C83 6 95 17 95 33 C95 58 70 74 50 92 Z" fill="#c8102e"/>
+  </g>
+  <g transform="rotate(11 512 640)">
+    <rect x="444" y="306" width="250" height="350" rx="30" fill="#fffdf8" stroke="#c9c2b4" stroke-width="7"/>
+    <text x="480" y="378" font-family="Georgia, serif" font-weight="700" font-size="62" fill="#1d1f24">T</text>
+    <path transform="translate(509 428) scale(1.2)" d="M50 4 C60 20 94 38 94 60 C94 75 83 84 71 84 C63 84 57 80 54 74 C55 83 59 90 67 96 L33 96 C41 90 45 83 46 74 C43 80 37 84 29 84 C17 84 6 75 6 60 C6 38 40 20 50 4 Z" fill="#1d1f24"/>
+  </g>
+</g>
+</svg>

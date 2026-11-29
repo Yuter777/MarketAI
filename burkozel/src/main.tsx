@@ -1,0 +1,17 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App';
+import { legalMoves } from './engine/game';
+import './index.css';
+import { useGame } from './store/gameStore';
+
+// Test hook for the automated browser run (`?e2e`); harmless in a single-player offline game.
+if (new URLSearchParams(location.search).has('e2e')) {
+  (window as unknown as Record<string, unknown>).__bk = { useGame, legalMoves };
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

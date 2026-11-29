@@ -1,0 +1,53 @@
+import { useEffect } from 'react';
+import { currentActor } from '../engine/game';
+import { requestAiMove } from '../store/aiRunner';
+import { useGame } from '../store/gameStore';
+import { useSettings } from '../store/settings';
+
+const AUTO_COLLECT_MS = 1500;
+/** `?fast` in the URL shortens all pauses (used by the browser test run). */
+const SPEED = typeof location !== 'undefined' && new URLSearchParams(location.search).has('fast') ? 0.08 : 1;
+
+/**
+ * Drives everything that is not the human: AI moves (with a natural 600–900 ms
+ * pause) and automatic trick collection. Stale answers are dropped by `version`.
+ */
+export function useGameDriver(): void {
+  const version = useGame((s) => s.version);
+  const screen = useGame((s) => s.screen);
+  const exitDialog = useGame((s) => s.exitDialog);
+  const level = useSettings((s) => s.aiLevel);
+  const collect = useSettings((s) => s.collect);
+
+  useEffect(() => {
+    const { game, play } = useGame.getState();
+    if (!game || screen !== 'game' || exitDialog) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let cancelled = false;
+    const spectating = !game.active[0];
+    const still = () => !cancelled && useGame.getState().version === version;
+
+    if (game.phase === 'trickEnd') {
+      if (collect === 'auto' || spectating) {
+        timers.push(setTimeout(() => still() && play({ type: 'collect' }), (spectating ? 700 : AUTO_COLLECT_MS) * SPEED));
+      }
+    } else if (game.phase === 'roundEnd' || game.phase === 'gameOver') {
+      // waits for the player in the result dialog
+    } else {
+      const actor = currentActor(game);
+      if (actor !== null && !(game.players[actor].isHuman && game.active[actor])) {
+        const quick = game.phase === 'combo' || game.phase === 'redeal';
+        const delay = (spectating ? 250 : quick ? 250 : 600 + Math.random() * 300) * SPEED;
+        const started = performance.now();
+        void requestAiMove(level, game, actor).then((move) => {
+          const wait = Math.max(0, delay - (performance.now() - started));
+          timers.push(setTimeout(() => still() && play(move), wait));
+        });
+      }
+    }
+    return () => {
+      cancelled = true;
+      timers.forEach(clearTimeout);
+    };
+  }, [version, screen, exitDialog, level, collect]);
+}
