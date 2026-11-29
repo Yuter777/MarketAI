@@ -3,7 +3,7 @@ import type { GameState } from '../../engine/types';
 import { useT } from '../../i18n';
 import { useGame } from '../../store/gameStore';
 import { useSettings } from '../../store/settings';
-import { Avatar, avatarKind } from '../components/Avatar';
+import { SeatAvatar } from '../components/Avatar';
 import { CardBack } from '../components/Card';
 import type { SeatGeom, TableLayout } from '../layout';
 import { seatName } from '../names';
@@ -88,7 +88,7 @@ export function SeatView({ g, L, seat, thinking, hideCards }: { g: GameState; L:
       <TrickPile count={g.tricksWon[seat]} x={geom.pile.x} y={geom.pile.y} w={L.oppCard * 0.8} />
       <div className="pointer-events-none absolute" style={{ left: geom.avatar.x - A / 2, top: geom.avatar.y - A / 2, width: A, height: A }}>
         <div className={thinking ? 'seat-thinking' : ''} style={{ width: A, height: A }}>
-          <Avatar kind={avatarKind(seat)} size={A} ring={partner ? 'partner' : 'gold'} dim={out} />
+          <SeatAvatar seat={seat} size={A} ring={partner ? 'partner' : 'gold'} dim={out} />
         </div>
         <div className="absolute left-1/2 top-full mt-0.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/45 px-2 text-[12px] font-bold leading-5 text-white/90">
           {seatName(seat, lang)}

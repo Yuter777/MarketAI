@@ -36,6 +36,7 @@ export const DEFAULT_RULES: RuleSettings = {
   fourEnds: false,
   buraWinsRound: false,
   redeal: false,
+  trumpChange: true,
   penaltyLimit: 12,
 };
 
@@ -89,6 +90,9 @@ export function createGame(opts: NewGameOptions): GameState {
     trumpCard: 0,
     trump: 0,
     trumpHolder: -1,
+    finalCard: -1,
+    finalHolder: -1,
+    trumpChanged: false,
     hands: players.map(() => []),
     taken: players.map(() => []),
     tricksWon: players.map(() => 0),
@@ -168,8 +172,11 @@ function deal(state: GameState): GameState {
   let k = 0;
   for (let r = 0; r < HAND_SIZE; r++) for (const s of order) hands[s].push(deck[k++]);
   const trumpCard = deck[k++];
+  // Trump-change rule: the next card goes face down under the trump card and is drawn last.
+  const finalCard = state.settings.trumpChange ? deck[k++] : -1;
   const rest = deck.slice(k);
   rest.push(trumpCard);
+  if (finalCard >= 0) rest.push(finalCard);
   return {
     ...state,
     rng,
@@ -177,6 +184,9 @@ function deal(state: GameState): GameState {
     trumpCard,
     trump: suitOf(trumpCard),
     trumpHolder: -1,
+    finalCard,
+    finalHolder: -1,
+    trumpChanged: false,
     hands,
     taken: state.players.map(() => []),
     tricksWon: state.players.map(() => 0),
@@ -457,12 +467,14 @@ function startTrick(state: GameState, leader: number, cards: Card[], combo: Comb
     winner: -1,
   };
   const trumpHolder = state.trumpHolder >= 0 && cards.includes(state.trumpCard) ? -2 : state.trumpHolder;
+  const finalHolder = state.finalHolder >= 0 && cards.includes(state.finalCard) ? -2 : state.finalHolder;
   return {
     ...state,
     hands,
     trick,
     faceUp: [...state.faceUp, ...cards],
     trumpHolder,
+    finalHolder,
     phase: 'follow',
     turn: nextActive(state, leader),
     events: [],
@@ -530,6 +542,7 @@ function addFollow(state: GameState, trick: Trick, play: TablePlay): GameState {
     for (const c of play.cards) discardOwner[c] = play.player;
   }
   if (trumpHolder >= 0 && play.cards.includes(state.trumpCard)) trumpHolder = -2;
+  const finalHolder = state.finalHolder >= 0 && play.cards.includes(state.finalCard) ? -2 : state.finalHolder;
   const next = nextActive(state, play.player);
   const done = next === trick.leader;
   const newTrick: Trick = { ...trick, plays, bestIndex, winner: done ? plays[bestIndex].player : -1 };
@@ -539,6 +552,7 @@ function addFollow(state: GameState, trick: Trick, play: TablePlay): GameState {
     faceUp,
     discardOwner,
     trumpHolder,
+    finalHolder,
     trick: newTrick,
     phase: done ? 'trickEnd' : 'follow',
     turn: done ? newTrick.winner : next,
@@ -547,17 +561,26 @@ function addFollow(state: GameState, trick: Trick, play: TablePlay): GameState {
 }
 
 /** Draw from the deck after a trick, starting with the trick winner. */
-export function refill(state: GameState, from: number): { hands: Card[][]; deck: Card[]; trumpHolder: number; drewTrump: number } {
+export function refill(
+  state: GameState,
+  from: number,
+): { hands: Card[][]; deck: Card[]; trumpHolder: number; drewTrump: number; finalHolder: number; drewFinal: number } {
   const hands = state.hands.map((h) => h.slice());
   const deck = state.deck.slice();
   const order = seatsFrom(state, from);
   let trumpHolder = state.trumpHolder;
   let drewTrump = -1;
+  let finalHolder = state.finalHolder;
+  let drewFinal = -1;
   const draw = (s: number) => {
     const c = deck.shift()!;
-    if (deck.length === 0 && c === state.trumpCard) {
+    if (c === state.trumpCard && trumpHolder === -1) {
       trumpHolder = s;
       drewTrump = s;
+    }
+    if (c === state.finalCard && finalHolder === -1) {
+      finalHolder = s;
+      drewFinal = s;
     }
     hands[s].push(c);
   };
@@ -582,7 +605,7 @@ export function refill(state: GameState, from: number): { hands: Card[][]; deck:
       }
     }
   }
-  return { hands, deck, trumpHolder, drewTrump };
+  return { hands, deck, trumpHolder, drewTrump, finalHolder, drewFinal };
 }
 
 function onCollect(state: GameState): GameState {
@@ -612,8 +635,14 @@ function onCollect(state: GameState): GameState {
   }
 
   const r = refill(next, winner);
-  next = { ...next, hands: r.hands, deck: r.deck, trumpHolder: r.trumpHolder };
+  next = { ...next, hands: r.hands, deck: r.deck, trumpHolder: r.trumpHolder, finalHolder: r.finalHolder };
   if (r.drewTrump >= 0) events.push({ type: 'trumpDrawn', player: r.drewTrump });
+  if (r.drewFinal >= 0) {
+    // The last card is turned up: its suit is trump from now on.
+    const suit = suitOf(next.finalCard);
+    next = { ...next, trump: suit, trumpChanged: true };
+    events.push({ type: 'trumpChanged', player: r.drewFinal, card: next.finalCard, suit });
+  }
 
   const anyCards = next.hands.some((h, s) => next.active[s] && h.length > 0);
   if (!anyCards) return endRound({ ...next, events }, -1);

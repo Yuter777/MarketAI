@@ -2,7 +2,6 @@ import { cardPoints, suitOf, sumPoints } from '../../engine/deck';
 import { bestPlay, followOptions } from '../../engine/game';
 import { sortHand } from '../../engine/rules';
 import type { Card, GameState, TablePlay } from '../../engine/types';
-import type { SortMode } from '../../store/settings';
 
 export const HUMAN = 0;
 
@@ -10,11 +9,19 @@ export function isHumanTurn(g: GameState): boolean {
   return (g.phase === 'lead' || g.phase === 'follow') && g.turn === HUMAN && g.active[HUMAN];
 }
 
-/** The human's hand in display order (grouped by suit, trumps last), or as dealt. */
-export function handOrder(g: GameState, sort: SortMode): Card[] {
+/** The human's hand, always sorted from the left: grouped by suit, trumps last, low to high. */
+export function handOrder(g: GameState): Card[] {
   const hand = g.hands[HUMAN];
-  if (g.blind[HUMAN] || sort === 'none') return hand.slice();
-  return sortHand(hand, g.trump, sort === 'left' ? 'asc' : 'desc');
+  if (g.blind[HUMAN]) return hand.slice();
+  return sortHand(hand, g.trump, 'asc');
+}
+
+/** When answering: every card that is part of some set able to beat the table. */
+export function beatableCards(g: GameState): Set<Card> {
+  const out = new Set<Card>();
+  if (!isHumanTurn(g) || g.blind[HUMAN] || g.phase !== 'follow') return out;
+  for (const set of followOptions(g, HUMAN).beats) set.forEach((c) => out.add(c));
+  return out;
 }
 
 /** Cards worth highlighting: during a reply, only cards that are part of some beating set. */

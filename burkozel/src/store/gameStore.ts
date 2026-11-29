@@ -1,19 +1,18 @@
 import { create } from 'zustand';
 import { suitOf } from '../engine/deck';
-import { IllegalMoveError, applyMove, bestPlay, comboCandidates, createGame, followOptions, maxLeadCount } from '../engine/game';
-import { cheapestDiscard, setKeepValue } from '../engine/ai/common';
-import { sumPoints } from '../engine/deck';
+import { IllegalMoveError, applyMove, bestPlay, comboCandidates, createGame, maxLeadCount } from '../engine/game';
 import { allSameSuit, findCover } from '../engine/rules';
-import type { Card, GameEvent, GameState, Move } from '../engine/types';
+import type { Card, GameEvent, GameState, Move, Suit } from '../engine/types';
 import { type SayKind, type TKey, randomLine, translate } from '../i18n';
 import { seatName } from '../ui/names';
 import { playSound } from '../ui/sound';
 import { resolveTable } from '../ui/theme';
 import { rulesFrom, useSettings, type TableId } from './settings';
+import { useProfile } from './profile';
 import { useStats } from './stats';
 import { loadJson, removeKey, saveJson } from './storage';
 
-export type Screen = 'home' | 'rules' | 'game';
+export type Screen = 'home' | 'newGame' | 'profile' | 'settings' | 'rules' | 'game';
 /** Round intro: wait for a tap, then the deal animation, then play. */
 export type Intro = 'tap' | 'dealing' | 'done';
 
@@ -43,7 +42,7 @@ interface GameStore {
   intro: Intro;
   selected: Card[];
   toast: Toast | null;
-  banner: { id: number; text: string } | null;
+  banner: { id: number; text: string; suit?: Suit } | null;
   bubbles: Partial<Record<number, Bubble>>;
   /** Bumped to make the selected cards shake (invalid action). */
   shake: number;
@@ -101,10 +100,9 @@ function humanTurn(g: GameState): boolean {
 }
 
 /**
- * Cards picked for the human automatically, so a turn needs fewer taps:
- * a combination (Bura…) on offer → the whole hand; a hand of nothing but
- * trumps when leading → all of them; an answer with 2+ cards → the cheapest
- * set that beats, or else the cheapest cards to throw. The player can change it.
+ * Cards picked for the human automatically: a combination on offer (Bura…)
+ * → the whole hand; leading with nothing but trumps → all of them.
+ * Nothing else is suggested — the player chooses.
  */
 export function autoSelection(g: GameState): Card[] {
   const hand = g.hands[HUMAN];
@@ -114,22 +112,7 @@ export function autoSelection(g: GameState): Card[] {
     const allTrumps = hand.length >= 2 && hand.every((c) => suitOf(c) === g.trump);
     return allTrumps && hand.length <= maxLeadCount(g) ? hand.slice() : [];
   }
-  const k = g.trick!.count;
-  if (k < 2) return [];
-  const { beats } = followOptions(g, HUMAN);
-  if (beats.length > 0) {
-    let best = beats[0];
-    let bestCost = Infinity;
-    for (const set of beats) {
-      const cost = setKeepValue(set, g) - sumPoints(set) * 0.5;
-      if (cost < bestCost) {
-        bestCost = cost;
-        best = set;
-      }
-    }
-    return best.slice();
-  }
-  return cheapestDiscard(hand, k, g);
+  return [];
 }
 
 /** Play `cards` for the human: a lead, or (when answering) beat if they can, else throw them. */
@@ -228,10 +211,13 @@ export const useGame = create<GameStore>((set, get) => {
         const need = game.phase === 'lead' ? 1 : game.trick!.count;
         next = selected.includes(c) ? selected.filter((x) => x !== c) : [...selected, c].slice(-need);
       } else if (game.phase === 'lead') {
-        // One tap = one card. More cards of the same suit can be added; another suit starts over.
+        // One tap picks up the whole suit; tap a picked card to put it back.
         if (selected.includes(c)) next = selected.filter((x) => x !== c);
         else if (selected.length > 0 && suitOf(selected[0]) === suitOf(c)) next = [...selected, c].slice(0, maxLeadCount(game));
-        else next = [c];
+        else {
+          const same = game.hands[HUMAN].filter((x) => suitOf(x) === suitOf(c) && x !== c);
+          next = [c, ...same].slice(0, maxLeadCount(game));
+        }
       } else {
         const need = game.trick!.count;
         next = selected.includes(c) ? selected.filter((x) => x !== c) : [...selected, c].slice(-need);
@@ -338,10 +324,12 @@ export const useGame = create<GameStore>((set, get) => {
         if (r && game.phase !== 'roundEnd' && game.active[HUMAN]) {
           useStats.getState().recordRound(r.winners.includes(next.players[HUMAN].team));
         }
+        if (r && game.phase !== 'roundEnd' && game.active[HUMAN]) recordRoundProgress(next);
         const humanOut = next.teams[next.players[HUMAN].team].out;
         if (!resultRecorded && (humanOut || next.phase === 'gameOver')) {
           const won = next.phase === 'gameOver' && next.winnerTeam === next.players[HUMAN].team;
           useStats.getState().recordGame(next.settings.mode, won);
+          recordGameProgress(next, won);
           setTimeout(() => playSound(won ? 'win' : 'lose', sound), 900);
           resultRecorded = true;
         }
@@ -388,20 +376,27 @@ function handleEvent(ev: GameEvent, state: GameState, get: Get, set: Set, sound:
   const me = 'player' in ev && ev.player === HUMAN;
   switch (ev.type) {
     case 'combo': {
-      const id = ids++;
-      set({ banner: { id, text: `${t(`combo_${ev.kind}` as TKey)}!` } });
-      setTimeout(() => {
-        if (get().banner?.id === id) set({ banner: null });
-      }, 1600);
+      showBanner(get, set, `${t(`combo_${ev.kind}` as TKey)}!`);
       playSound('combo', sound);
+      if (me) {
+        const p = useProfile.getState();
+        p.count('combos');
+        if (ev.kind === 'bura') p.count('buras');
+        p.gainXp(ev.kind === 'bura' ? 25 : 15);
+      }
       break;
     }
+    case 'trumpChanged':
+      showBanner(get, set, t('trumpChanged'), ev.suit, 2200);
+      playSound('combo', sound);
+      break;
     case 'redeal':
       get().showToast(me ? t('youRedeal') : t('redealDone', { name: name(ev.player) }));
       playSound('deal', sound);
       break;
     case 'trickWon':
       playSound('trick', sound);
+      if (me) useProfile.getState().count('tricks');
       break;
     case 'trumpDrawn':
       get().showToast(me ? t('youTrumpDrawn') : t('trumpDrawn', { name: name(ev.player) }));
@@ -417,4 +412,37 @@ function handleEvent(ev: GameEvent, state: GameState, get: Get, set: Set, sound:
       break;
   }
   void state;
+}
+
+function showBanner(get: Get, set: Set, text: string, suit?: Suit, ms = 1600): void {
+  const id = ids++;
+  set({ banner: { id, text, suit } });
+  setTimeout(() => {
+    if (get().banner?.id === id) set({ banner: null });
+  }, ms);
+}
+
+/** Missions / experience after a round the human played. */
+function recordRoundProgress(g: GameState): void {
+  const r = g.roundResult;
+  if (!r) return;
+  const team = g.players[HUMAN].team;
+  const p = useProfile.getState();
+  if (r.winners.includes(team)) {
+    p.count('roundsWon');
+    p.gainXp(10);
+  } else p.gainXp(3);
+  if (r.points[team] >= 80) p.count('bigRounds');
+}
+
+/** Missions / experience at the end of the human's game. */
+function recordGameProgress(g: GameState, won: boolean): void {
+  const p = useProfile.getState();
+  p.count('games');
+  if (won) {
+    p.count('wins');
+    if (useSettings.getState().aiLevel === 'hard') p.count('winsHard');
+    if (g.settings.mode === '2x2') p.count('wins2x2');
+  }
+  p.gainXp(won ? 60 : 15);
 }

@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'uz.yuter.burkozel',
-  appName: 'Burkozyol',
+  appId: 'uz.yuter.bura',
+  appName: 'Bura',
   webDir: 'dist',
   android: {
     backgroundColor: '#2b4f7c',

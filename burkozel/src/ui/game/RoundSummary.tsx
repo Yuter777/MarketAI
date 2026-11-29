@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { GameState } from '../../engine/types';
 import { useT } from '../../i18n';
 import { useSettings } from '../../store/settings';
-import { Avatar, avatarKind } from '../components/Avatar';
+import { SeatAvatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
 import type { TableLayout } from '../layout';
 import { teamName } from '../names';
@@ -109,7 +109,7 @@ export function RoundSummary({ g, L, footer }: { g: GameState; L: TableLayout; f
               transition={{ delay: delay * SPEED, duration: 0.3 }}
             >
               <div className="relative shrink-0">
-                <Avatar kind={avatarKind(row.seat)} size={avatar} dim={row.out} />
+                <SeatAvatar seat={row.seat} size={avatar} dim={row.out} />
                 {row.winner && (
                   <div className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-amber-400 text-black shadow">
                     <Icon name="trophy" size={13} />
@@ -184,7 +184,7 @@ export function FinalStandings({ g, width }: { g: GameState; width: number }) {
             transition={{ delay: 0.4 + i * 0.12 }}
           >
             <div className="w-5 text-center text-[16px] font-black text-white/70">{i + 1}</div>
-            <Avatar kind={avatarKind(row.seat)} size={34} dim={row.out} />
+            <SeatAvatar seat={row.seat} size={34} dim={row.out} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[15px] font-extrabold text-white">{row.name}</div>
               <div className="flex items-center gap-1 text-[12px] font-bold text-white/60">

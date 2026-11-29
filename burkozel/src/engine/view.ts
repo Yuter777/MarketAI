@@ -12,6 +12,8 @@ export function knownMask(state: GameState, me: number): boolean[] {
   for (const c of state.faceUp) known[c] = true;
   for (let c = 0; c < DECK_SIZE; c++) if (state.discardOwner[c] === me) known[c] = true;
   if (!state.settings.hideTrump) known[state.trumpCard] = true;
+  // The final card is turned up when drawn, so from then on everybody knows it.
+  if (state.trumpChanged && state.finalCard >= 0) known[state.finalCard] = true;
   return known;
 }
 
@@ -63,9 +65,12 @@ export function determinize(state: GameState, me: number, rng: () => number): Ga
     pool[j] = tmp;
   }
 
-  // Hidden trump under the deck: the bottom card is a trump of unknown rank.
+  // Hidden trump under the deck: that slot holds a trump of unknown rank. With the
+  // trump-change rule the face-down final card lies below it, as the very last card.
   let trumpCard = state.trumpCard;
-  const bottomUnknown = deck.length > 0 && !known[deck[deck.length - 1]] && state.trumpHolder === -1;
+  const finalInDeck = state.finalCard >= 0 && state.finalHolder === -1 && deck.length > 0;
+  const trumpSlot = state.trumpHolder === -1 ? deck.length - 1 - (finalInDeck ? 1 : 0) : -1;
+  const bottomUnknown = trumpSlot >= 0 && !known[deck[trumpSlot]];
   let reserved = -1;
   if (bottomUnknown) {
     const trumps = pool.map((c, i) => (suitOf(c) === state.trump ? i : -1)).filter((i) => i >= 0);
@@ -75,7 +80,7 @@ export function determinize(state: GameState, me: number, rng: () => number): Ga
   let k = 0;
   const reservedCard = reserved >= 0 ? pool[reserved] : -1;
   for (const slot of slots) {
-    const isBottom = bottomUnknown && slot.arr === deck && slot.i === deck.length - 1;
+    const isBottom = bottomUnknown && slot.arr === deck && slot.i === trumpSlot;
     if (isBottom && reservedCard >= 0) {
       slot.arr[slot.i] = reservedCard;
       trumpCard = reservedCard;
@@ -91,5 +96,7 @@ export function determinize(state: GameState, me: number, rng: () => number): Ga
   for (let c = 0; c < DECK_SIZE; c++) if (discardOwner[c] >= 0 && discardOwner[c] !== me) discardOwner[c] = -1;
   if (trick) for (const p of trick.plays) if (p.kind === 'discard') for (const c of p.cards) discardOwner[c] = p.player;
 
-  return { ...state, hands, deck, taken, trick, trumpCard, discardOwner };
+  // The simulated final card is whatever now lies at the bottom of the simulated deck.
+  const finalCard = finalInDeck ? deck[deck.length - 1] : state.finalCard;
+  return { ...state, hands, deck, taken, trick, trumpCard, finalCard, discardOwner };
 }

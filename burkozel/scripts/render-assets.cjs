@@ -41,7 +41,7 @@ const pair = (size, cx, cy) => {
   const splash = (bg) =>
     box(
       pair(560, 1366, 1180) +
-        `<div style="position:absolute;width:100%;top:1700px;text-align:center;font:900 190px system-ui,Roboto,sans-serif;color:#fff;letter-spacing:-4px;text-shadow:0 6px 24px rgba(0,0,0,.35)">Burkozyol</div>`,
+        `<div style="position:absolute;width:100%;top:1700px;text-align:center;font:900 190px system-ui,Roboto,sans-serif;color:#fff;letter-spacing:-4px;text-shadow:0 6px 24px rgba(0,0,0,.35)">Bura</div>`,
       2732,
       2732,
       bg,

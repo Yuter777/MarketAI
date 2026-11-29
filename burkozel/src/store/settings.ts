@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { DEFAULT_RULES } from '../engine/game';
-import type { AiLevel, ComboMode, Mode, RuleSettings } from '../engine/types';
+import type { AiLevel, Mode, RuleSettings } from '../engine/types';
 import type { Lang } from '../i18n';
 import { loadJson, saveJson } from './storage';
 
@@ -8,28 +8,27 @@ import { loadJson, saveJson } from './storage';
 export type TableChoice = 'random' | 1 | 2 | 3 | 4;
 export type TableId = 1 | 2 | 3 | 4;
 export type CardBackStyle = 'blue' | 'red';
-export type SortMode = 'left' | 'right' | 'none';
 export type CollectMode = 'tap' | 'auto';
+export type Speed = 'normal' | 'fast';
 
 export interface AppSettings {
   lang: Lang;
   table: TableChoice;
   cardBack: CardBackStyle;
-  sort: SortMode;
-  highlight: boolean;
   collect: CollectMode;
-  mode: Mode;
-  aiLevel: AiLevel;
   sound: boolean;
   /** First-game "how to play" note has been dismissed. */
   hintSeen: boolean;
-  // rules
-  hideTrump: boolean;
-  blindPlay: boolean;
-  combos: ComboMode;
-  fourEnds: boolean;
+  // --- last choices on the "new game" screen ---
+  mode: Mode;
+  aiLevel: AiLevel;
+  speed: Speed;
+  trumpChange: boolean;
   buraWinsRound: boolean;
+  fourEnds: boolean;
   redeal: boolean;
+  blindPlay: boolean;
+  hideTrump: boolean;
 }
 
 const KEY = 'burkozel.settings.v2';
@@ -46,30 +45,31 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lang: initialLang(),
   table: 1,
   cardBack: 'blue',
-  sort: 'left',
-  highlight: true,
   collect: 'auto',
-  mode: '4',
-  aiLevel: 'medium',
   sound: true,
   hintSeen: false,
-  hideTrump: DEFAULT_RULES.hideTrump,
-  blindPlay: DEFAULT_RULES.blindPlay,
-  combos: DEFAULT_RULES.combos,
-  fourEnds: DEFAULT_RULES.fourEnds,
+  mode: '4',
+  aiLevel: 'medium',
+  speed: 'normal',
+  trumpChange: DEFAULT_RULES.trumpChange,
   buraWinsRound: DEFAULT_RULES.buraWinsRound,
+  fourEnds: DEFAULT_RULES.fourEnds,
   redeal: DEFAULT_RULES.redeal,
+  blindPlay: DEFAULT_RULES.blindPlay,
+  hideTrump: DEFAULT_RULES.hideTrump,
 };
 
+/** Combinations (Bura, Moskva, Molodka…) are always on — they are part of the game. */
 export function rulesFrom(s: AppSettings): RuleSettings {
   return {
     mode: s.mode,
     hideTrump: s.hideTrump,
     blindPlay: s.blindPlay,
-    combos: s.combos,
+    combos: 'always',
     fourEnds: s.fourEnds,
     buraWinsRound: s.buraWinsRound,
     redeal: s.redeal,
+    trumpChange: s.trumpChange,
     penaltyLimit: DEFAULT_RULES.penaltyLimit,
   };
 }
@@ -80,10 +80,10 @@ interface SettingsStore extends AppSettings {
 
 /** Stored settings from an older version may hold values that no longer exist. */
 function sanitize(saved: Partial<AppSettings>): Partial<AppSettings> {
-  const out = { ...saved };
+  const out = { ...saved } as Record<string, unknown>;
   if (out.cardBack !== 'blue' && out.cardBack !== 'red') delete out.cardBack;
-  delete (out as Record<string, unknown>).indexStyle;
-  return out;
+  for (const old of ['indexStyle', 'sort', 'highlight', 'combos']) delete out[old];
+  return out as Partial<AppSettings>;
 }
 
 export const useSettings = create<SettingsStore>((setState, get) => ({

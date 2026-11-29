@@ -8,7 +8,6 @@ import { Icon } from '../components/Icon';
 import { DealOverlay, ComboBanner, GameOverLayer, PenaltyFloats, RoundEndLayer, TapToContinue } from '../game/Overlays';
 import { BlindDialog, ExitDialog, HintDialog, RedealDialog } from '../game/Dialogs';
 import { DeckView } from '../game/DeckView';
-import { ActionButton } from '../game/ActionButton';
 import { Hand } from '../game/Hand';
 import { InfoPanel } from '../game/InfoPanel';
 import { HUMAN, isHumanTurn } from '../game/logic';
@@ -79,7 +78,6 @@ export function GameScreen() {
           {!g.active[HUMAN] && <div className="table-writing absolute left-1/2 -translate-x-1/2 text-[15px]" style={{ top: L.humanPenalty.y + 14 }}>{t('out')}</div>}
           <InfoPanel g={g} L={L} thinkingSeat={dealing ? -1 : thinkingSeat} />
           <Hand g={g} L={L} hidden={dealing} />
-          {!dealing && <ActionButton g={g} L={L} />}
 
           {/* the human's taken tricks, right edge */}
           <TrickPile count={g.tricksWon[HUMAN]} x={L.humanPile.x} y={L.humanPile.y} w={Math.round(L.oppCard * 0.9)} />

@@ -1,31 +1,28 @@
-# Burkozyol (Буркозёл) — Android uchun karta o'yini
+# Bura (Бура) — Android uchun karta o'yini
 
-Bura va Kozyol aralashmasi bo'lgan klassik MDH karta o'yini. Offlayn ishlaydi, kompyuterga (AI) qarshi o'ynaladi, reklama yo'q.
-Karta rasmlari — siz bergan **"Public Domain and CC0 Playing Cards"** to'plami (CC0 1.0, tijoriy foydalanish ham mumkin;
-`public/cards/LICENSE-CC0.txt`), WebP'ga kichraytirilgan. Avatarlar, ikonka, ovozlar (WebAudio sintezi) va qolgan dizayn original. Joylashuv va boshqaruv `BURKOZEL_QOSHIMCHA_2` talablariga ko'ra qilingan, lekin tashqi ko'rinish ataylab boshqa ilovaga
-o'xshatilmagan (Google Play "impersonation" qoidasi). Shrift: Nunito (SIL Open Font License), ilova ichiga joylangan.
+Bura / Burkozyol — klassik MDH karta o'yini. Kompyuterga (AI) qarshi offlayn o'ynaladi, reklama yo'q. Online rejim keyinroq
+qo'shiladi (menyuda "Tez kunda" bilan turibdi). Paket: `uz.yuter.bura`.
 
-- 2, 3, 4 o'yinchi va 2×2 (juftlik juftlikka qarshi)
-- 3 ta AI darajasi: Oson, O'rta, Qiyin (Monte-Carlo, Web Worker'da)
-- 3 til: o'zbek, rus, ingliz (telefon tiliga qarab o'zi tanlanadi)
-- Kombinatsiyalar: Bura, Moskva, Molodka, 4 konca
-- Sozlamalar: kozirni yashirish, qorong'ida o'yin, qayta tarqatish va boshqalar
-- **Portret (vertikal) ekran**: stol, avatarlar, vzyatka ustunlari, info panel va pastda ramkali qo'l
-- Boshqaruv (durak uslubi): kartani bosing — u ko'tariladi (bitta bosish = bitta karta; yurishda shu mastdagi kartalarni
-  qo'shish mumkin, boshqa mastlar xiralashadi). Qo'l ustida aniq tugma chiqadi: **Yurish / Urish / Tashlash / BURA!**;
-  yoki kartani yuqoriga **sudrab stolga tashlang** (sudralayotgan karta kattalashadi), yoki stol markazini bosing.
-  Tanlov to'liq bo'lmasa, tugma o'rnida "2 ta karta tanlang · 1/2" kabi yo'l-yo'riq turadi.
-- Avtomatik tanlash: Bura (yoki boshqa kombinatsiya) chiqsa — butun qo'l tanlanadi; yurishda hamma karta kozir bo'lsa — hammasi;
-  2+ karta bilan javob berishda — uradigan eng arzon to'plam (urolmasa — tashlash uchun eng arzon kartalar). Xohlasangiz o'zgartirasiz.
-- Pastda ramkasiz katta kartalar yelpig'ichi; koloda va ostidagi kozir karta doim chap chetda, sizning vzyatkalaringiz o'ng chetda
-- Yumshoq, past ovozlar: karta qo'yilganda yengil "tuk", vzyatkada shishasimon "tink", g'alabada marimba ohangi
-- Raund oxirida natijalar jadvali: har bir o'yinchining ochkosi (sanab chiqadi, 120 dan chiziq), vzyatkalar soni, jarima va
-  jami; o'yin oxirida yakuniy jadval (o'rinlar, yutilgan raundlar, chiqib ketganlar)
-- Bosh ekran — stol ustidagi sozlamalar paneli (◀ qiymat ▶), "i" (ilova haqida, statistika), "?" (qoidalar)
-- AI "gapiradi" (20 ta ibora × 3 til), kombinatsiya banneri, tarqatish va kozir ochilish animatsiyasi,
-  raund oxirida "+N" jarima raqamlari, birinchi o'yinda qisqa ko'rsatma
-- O'yin avtomatik saqlanadi: ilova yopilsa ham keyin davom ettirish mumkin
-- Android "Orqaga" tugmasi: o'yinda "Chiqasizmi?" dialogi chiqadi
+Litsenziyalar: karta rasmlari — **"Public Domain and CC0 Playing Cards"** (CC0 1.0, `public/cards/LICENSE-CC0.txt`);
+avatarlar — **"Lorelei" by Lisa Wischofsky** (CC0 1.0, DiceBear orqali, `public/avatars/LICENSE.txt`); shrift — Nunito (OFL).
+Ovozlar (WebAudio sintezi) va qolgan dizayn original; tashqi ko'rinish boshqa ilovaga o'xshatilmagan (Google Play "impersonation" qoidasi).
+
+- **Bosh menyu**: profil (avatar, daraja, tangalar), **O'YNASH**, **ONLINE — tez kunda**, Profil / Missiyalar / Sozlamalar / Qoidalar
+- **O'yin yaratish** (durak uslubida): o'yinchilar 2 / 3 / 4 / 2×2, raqiblar Oson / O'rta / Qiyin, tezlik ▶ / ▶▶,
+  rejim plitkalari: **Kozir almashadi**, Bura — g'alaba, 4 konca, Qayta tarqatish, Qorong'ida, Kozir yopiq
+- **Profil**: ism, 24 ta avatar (8 tasi ochiq, qolganlari darajaga qarab ochiladi), daraja va tajriba (XP), tangalar,
+  **missiyalar** (bosqichma-bosqich: o'yin/raund yutish, Bura, kombinatsiya, vzyatka, qiyin raqib, 2×2, 80+ ochko) va sovg'alar,
+  har yangi darajada +50 tanga
+- **Bulutga saqlash** (Google Play Games — Saved Games): boshqa telefonda shu Google akkaunt bilan kirilganda profil,
+  missiyalar, statistika va tugallanmagan o'yin davom etadi (sozlash quyida)
+- **Kozir almashishi** (rejim, standart yoqilgan): kozir karta ostida yana bitta yopiq karta yotadi; u eng oxirida olinadi,
+  ochiladi va uning guli yangi kozir bo'ladi ("KOZIR ALMASHDI" banneri, karta koloda joyida ochiq turadi)
+- Kombinatsiyalar doim yoqilgan: Bura, Moskva, Molodka (+ 4 konca rejimi). **Bura chiqsa 4 karta o'zi tanlanadi**
+- Boshqaruv: kartani bosing (yurishda shu guldagi kartalar **birga** tanlanadi), keyin kartani **stolga sudrang** yoki stol
+  markazini bosing. Javobda **ura oladigan kartalar ko'tarilib, orqasida yengil yorug'** bo'ladi. O'yin o'zi variant taklif qilmaydi
+- Qo'l doim chapdan saralangan, bir xil gullilar bir qatorda (gullar orasida bo'shliq)
+- Portret ekran, CC0 kartalar, ko'k mato stol, koloda va kozir chap chetda, AI avatarlar va "gapirish", raund/o'yin natijalari jadvali
+- O'yin avtomatik saqlanadi; Android "Orqaga" tugmasi o'yinda "Chiqasizmi?" dialogini chiqaradi
 
 ## Texnologiyalar
 
@@ -73,6 +70,10 @@ GitHub'ga push qilinganda ham `.github/workflows/burkozel-android.yml` APK'ni yi
 
 ### Release (Play Market uchun AAB)
 
+> Birinchi AAB va yuklash kaliti (`bura-upload.jks`) sessiyada yaratilib, sizga alohida berildi — kalit **gitda yo'q**.
+> Kalit va parolni xavfsiz joyda saqlang (masalan, parol menejeri + zaxira nusxa). Play App Signing yoqilgan bo'lsa,
+> kalit yo'qolsa ham Play Console orqali "upload key reset" so'rash mumkin, lekin bu bir necha kun oladi.
+
 1. Imzo kalitini **bir marta** yarating va uni xavfsiz joyda saqlang (yo'qotsangiz ilovani yangilay olmaysiz):
    ```bash
    keytool -genkeypair -v -keystore burkozel-release.jks -alias burkozel -keyalg RSA -keysize 2048 -validity 10000
@@ -91,10 +92,36 @@ GitHub'ga push qilinganda ham `.github/workflows/burkozel-android.yml` APK'ni yi
    ```
 4. Har yangi versiyada `android/app/build.gradle` ichida `versionCode` ni +1 qiling va `versionName` ni yangilang.
 
-Ilova ma'lumotlari: `applicationId uz.yuter.burkozel`, `versionName 1.0.0`, `minSdk 24`, `targetSdk 36`,
+Ilova ma'lumotlari: `applicationId uz.yuter.bura`, `versionName 1.0.0`, `minSdk 24`, `targetSdk 36`,
 `screenOrientation="portrait"`, status bar shaffof (notch/safe-area hisobga olinadi), hech qanday ruxsat (permission)
 so'ramaydi, internet ishlatmaydi.
 Ikonka va splash `assets/src/*.svg` dan yaratiladi: `npm run assets`.
+
+### Play Market'ga yuklash (qisqa)
+
+1. Play Console → **Create app** → nomi "Bura", til, "Game", "Free".
+2. **Release → Production (yoki Internal testing) → Create release** → `Bura-1.0.0-release.aab` ni yuklang. Play App Signing'ni yoqing.
+3. Store listing: qisqa/to'liq tavsif, ikonka 512×512 (`assets/icon-only.png` dan), skrinshotlar (telefon, portret).
+4. **App content**: Privacy policy URL (oddiy sahifa yetarli: ilova shaxsiy ma'lumot yig'maydi; bulutga saqlash Google Play Games
+   orqali), Ads: yo'q, Target audience, Data safety (ilova o'zi ma'lumot yig'maydi; Play Games saqlamalari Google tomonidan).
+5. Har yangi versiyada `android/app/build.gradle` da `versionCode` +1 va `versionName` ni oshiring, `npm run aab:release`.
+
+### Bulutga saqlash: Google Play Games'ni ulash
+
+Ilova ichida tayyor (`PlayGamesPlugin.java`, `src/store/cloud.ts`). Faqat Play Console'da sozlash kerak:
+
+1. Play Console → ilova → **Grow users → Play Games Services → Setup and management → Configuration** →
+   "No, my game doesn't use Google APIs" → **Create**.
+2. **Credentials → Add credential → Android**: package `uz.yuter.bura`, SHA-1 sertifikatlari:
+   - yuklash kaliti (upload key) SHA-1 — sizga berilgan;
+   - Play App Signing kaliti SHA-1 — Play Console → Setup → **App integrity** dan.
+3. **Saved Games** ni yoqing (Play Games Services → Configuration → Properties → Saved Games: On).
+4. Ko'rsatilgan **Project ID** raqamini `android/app/src/main/res/values/games.xml` dagi `game_services_project_id` ga yozing
+   (hozir `0` — u holda bulut o'chiq, o'yin esa oddiy ishlaydi), so'ng `npm run aab:release` va yangi AAB ni yuklang.
+5. Testers bo'limiga o'z Gmail'ingizni qo'shing va Play Games konfiguratsiyasini **Publish** qiling.
+
+O'yinchi: Profil → **Google Play bilan ulanish**. Ulangach, har o'zgarishdan bir necha soniya keyin va ilova fonga o'tganda
+saqlanadi; boshqa telefonda ulanganda yangiroq nusxa yuklanadi.
 
 ## O'yin qoidalari (qisqa)
 
@@ -120,7 +147,7 @@ Ikonka va splash `assets/src/*.svg` dan yaratiladi: `npm run assets`.
 
 Qoidalar o'yinchilar orasida farq qiladi. Quyidagilar men tanlagan variantlar (kodda `TAXMIN` deb belgilangan):
 
-1. **Kozir "oxirida o'zgaradi"** deganingizni shunday tushundim: kozir karta koloda ostida turadi va eng oxirida olinadi, har yangi raundda kozir qaytadan aniqlanadi.
+1. **Kozir almashishi** (foydalanuvchi ta'rifi bo'yicha): kozir karta ostiga tarqatishdagi navbatdagi karta yopiq qo'yiladi. Koloda shu tartibda olinadi: avval ochiq kozir karta, eng oxirida yopiq karta; uni olgan o'yinchida u ochiladi va **shu paytdan boshlab uning guli kozir**. Kombinatsiyalar (Bura) ham yangi kozir bo'yicha tekshiriladi. Rejim o'yin yaratishda o'chirilishi mumkin.
 2. Birinchi raundda birinchi yuruvchi tasodifiy. Keyingi raundlarda navbat o'yinda qolgan keyingi o'yinchiga o'tadi (soat strelkasi bo'yicha: siz → chap → yuqori → o'ng).
 3. To'ldirish: kolodada hammaga yetarli karta bo'lsa, vzyatkani olgandan boshlab har kim navbat bilan 4 tagacha oladi. Yetmasa — bittadan aylanib tarqatiladi. Kozir karta eng oxirgisi.
 4. Bir yurishda eng ko'pi bilan o'yinchilardagi eng kam karta sonicha karta yurish mumkin (amalda qo'llar doim teng bo'ladi).
@@ -161,7 +188,7 @@ burkozel/
       components/      # Card (CC0 karta rasmlari), Avatar, Modal/tugmalar, Icon
       game/            # portret stol: Hand, TrickView, SeatView, InfoPanel, DeckView, Overlays, Dialogs
       layout.ts        # ekran o'lchamiga qarab hamma joylashuvni hisoblaydi
-      screens/         # Home (sozlamalar paneli), Rules, Game
+      screens/         # Home (menyu), NewGame, Profile (missiyalar, bulut), Settings, Rules, Game
     i18n/              # uz, ru, en
   tests/               # Vitest
   android/             # Capacitor Android loyihasi

@@ -59,11 +59,21 @@ describe('deck', () => {
   });
 
   it('a new game deals 4 cards each and puts the trump card at the bottom', () => {
-    const g = createGame({ settings: rules({ mode: '4' }), seed: 7 });
+    const g = createGame({ settings: rules({ mode: '4', trumpChange: false }), seed: 7 });
     expect(g.hands.every((h) => h.length === 4)).toBe(true);
     expect(g.deck).toHaveLength(36 - 16);
     expect(g.deck[g.deck.length - 1]).toBe(g.trumpCard);
+    expect(g.finalCard).toBe(-1);
     expect(Math.floor(g.trumpCard / 9)).toBe(g.trump);
+    expect(totalPointsInPlay(g)).toBe(120);
+  });
+
+  it('trump-change rule: a face-down card lies under the trump card, last in the deck', () => {
+    const g = createGame({ settings: rules({ mode: '4', trumpChange: true }), seed: 7 });
+    expect(g.deck).toHaveLength(36 - 16);
+    expect(g.deck[g.deck.length - 2]).toBe(g.trumpCard);
+    expect(g.deck[g.deck.length - 1]).toBe(g.finalCard);
+    expect(g.trumpChanged).toBe(false);
     expect(totalPointsInPlay(g)).toBe(120);
   });
 });
@@ -237,6 +247,24 @@ describe('refilling from the deck', () => {
     expect(g.hands[0]).toContain(c('6S'));
     expect(g.trumpHolder).toBe(0);
     expect(g.deck).toHaveLength(0);
+  });
+
+  it('trump-change rule: drawing the last card turns it up and its suit becomes trump', () => {
+    const s = position({ hands: ['9H 6C 7C 8C', 'KH 6D 7D 8D'], trumpCard: '6S' });
+    // deck: trump card (6S) then the face-down final card (AD) at the very bottom
+    const g0: GameState = { ...s, deck: [c('6S'), c('AD')], finalCard: c('AD'), finalHolder: -1, trumpChanged: false };
+    let g = applyMove(g0, { type: 'lead', player: 0, cards: cs('9H') });
+    g = applyMove(g, { type: 'beat', player: 1, cards: cs('KH') });
+    g = applyMove(g, { type: 'collect' });
+    expect(g.hands[1]).toContain(c('6S')); // the winner draws first: the old trump card
+    expect(g.hands[0]).toContain(c('AD')); // the other player gets the final card
+    expect(g.trumpHolder).toBe(1);
+    expect(g.finalHolder).toBe(0);
+    expect(g.trump).toBe(2); // diamonds now
+    expect(g.trumpChanged).toBe(true);
+    expect(g.events).toContainEqual({ type: 'trumpChanged', player: 0, card: c('AD'), suit: 2 });
+    // from now on a diamond beats a spade
+    expect(beats(c('7D'), c('AS'), g.trump)).toBe(true);
   });
 
   it('when the deck is short, the rest is shared one card at a time', () => {

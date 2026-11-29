@@ -55,17 +55,26 @@ describe('AI', () => {
     const g = createGame({ settings: rules({ mode: '4' }), seed: 11, humans: [false, false, false, false] });
     const d = determinize(g, 0, makeRng(3));
     expect(d.hands[0]).toEqual(g.hands[0]);
-    expect(d.deck[d.deck.length - 1]).toBe(g.trumpCard);
+    // trump-change rule is on by default: the known trump card sits just above the hidden final card
+    expect(d.deck[d.deck.length - 2]).toBe(g.trumpCard);
+    expect(d.finalCard).toBe(d.deck[d.deck.length - 1]);
     const all = [...d.hands.flat(), ...d.deck].sort((a, b) => a - b);
     expect(all).toEqual(Array.from({ length: 36 }, (_, i) => i));
     expect(d.hands.map((h) => h.length)).toEqual(g.hands.map((h) => h.length));
+  });
+
+  it('the hidden final card stays unknown to the AI until it is drawn', () => {
+    const g = createGame({ settings: rules({ mode: '2' }), seed: 13, humans: [false, false] });
+    expect(unknownCards(g, 0)).toContain(g.finalCard);
+    const revealed: GameState = { ...g, trumpChanged: true };
+    expect(unknownCards(revealed, 0)).not.toContain(g.finalCard);
   });
 
   it('determinize with hidden trump puts some trump at the bottom', () => {
     const g = createGame({ settings: rules({ mode: '2', hideTrump: true }), seed: 12, humans: [false, false] });
     for (let i = 0; i < 20; i++) {
       const d = determinize(g, 0, makeRng(i));
-      expect(Math.floor(d.deck[d.deck.length - 1] / 9)).toBe(g.trump);
+      expect(Math.floor(d.deck[d.deck.length - 2] / 9)).toBe(g.trump);
     }
   });
 

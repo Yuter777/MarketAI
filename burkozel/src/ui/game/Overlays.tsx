@@ -5,8 +5,9 @@ import type { GameState } from '../../engine/types';
 import { useT } from '../../i18n';
 import { useGame } from '../../store/gameStore';
 import { useSettings } from '../../store/settings';
-import { Avatar, avatarKind } from '../components/Avatar';
+import { SeatAvatar } from '../components/Avatar';
 import { CardBack, CardFace } from '../components/Card';
+import { SuitIcon } from '../components/SuitIcon';
 import { GoldButton } from '../components/Modal';
 import type { Pt, TableLayout } from '../layout';
 import { teamName } from '../names';
@@ -239,7 +240,7 @@ export function GameOverLayer({ g, L }: { g: GameState; L: TableLayout }) {
       {won && <Confetti w={L.w} h={L.h} />}
       <div className="relative flex max-h-full flex-col items-center gap-2.5 overflow-y-auto px-4 py-4 text-center">
         <motion.div initial={{ scale: 0.4 }} animate={{ scale: [0.4, 1.25, 1.1] }} transition={{ duration: 0.9 }}>
-          <Avatar kind={avatarKind(winnerSeat)} size={Math.round(L.avatar * 1.5)} />
+          <SeatAvatar seat={winnerSeat} size={Math.round(L.avatar * 1.5)} />
         </motion.div>
         <div className="text-[32px] font-black text-[#f5e04a] drop-shadow">{won ? t('youWon') : t('youLost')}</div>
         {g.winnerTeam >= 0 && <div className="text-lg font-bold text-white/85">{t('winnerIs', { name: teamName(g, g.winnerTeam, lang) })}</div>}
@@ -253,24 +254,33 @@ export function GameOverLayer({ g, L }: { g: GameState; L: TableLayout }) {
   );
 }
 
-/** Combination banner: big yellow word over the table. */
+/** Combination / trump-change banner: big yellow word over the table, always centred and fitting the width. */
 export function ComboBanner({ L }: { L: TableLayout }) {
   const banner = useGame((s) => s.banner);
+  const len = banner ? banner.text.length + (banner.suit !== undefined ? 2.5 : 0) : 1;
+  const size = Math.round(Math.max(24, Math.min(44, (L.w - 24) / (len * 0.66))));
   return (
-    <AnimatePresence>
-      {banner && (
-        <motion.div
-          key={banner.id}
-          className="pointer-events-none absolute left-1/2 z-[90] -translate-x-1/2 whitespace-nowrap text-[44px] font-black text-[#f5e04a]"
-          style={{ top: L.trick.y + L.trick.h * 0.12, textShadow: '0 3px 0 #6b5a00, 0 6px 18px rgba(0,0,0,0.6)', WebkitTextStroke: '1.5px #4a3d00' }}
-          initial={{ scale: 0.2, opacity: 0 }}
-          animate={{ scale: [0.2, 1.25, 1], opacity: 1 }}
-          exit={{ opacity: 0, scale: 1.1 }}
-          transition={{ duration: 0.45 }}
-        >
-          {banner.text}
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div className="pointer-events-none absolute inset-x-0 z-[90] flex justify-center" style={{ top: L.trick.y + L.trick.h * 0.12 }}>
+      <AnimatePresence>
+        {banner && (
+          <motion.div
+            key={banner.id}
+            className="flex items-center gap-2 whitespace-nowrap font-black text-[#f5e04a]"
+            style={{ fontSize: size, textShadow: '0 3px 0 #6b5a00, 0 6px 18px rgba(0,0,0,0.6)', WebkitTextStroke: '1.5px #4a3d00' }}
+            initial={{ scale: 0.2, opacity: 0 }}
+            animate={{ scale: [0.2, 1.15, 1], opacity: 1 }}
+            exit={{ opacity: 0, scale: 1.05 }}
+            transition={{ duration: 0.45 }}
+          >
+            {banner.text}
+            {banner.suit !== undefined && (
+              <span className="grid place-items-center rounded-full bg-white shadow-lg" style={{ width: size * 1.3, height: size * 1.3 }}>
+                <SuitIcon suit={banner.suit} size={Math.round(size * 0.85)} />
+              </span>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

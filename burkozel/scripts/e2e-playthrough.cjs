@@ -41,7 +41,11 @@ const tag = `${mode}-${vw}x${vh}`;
   await page.goto(`${base}/?e2e&fast`);
   await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(outDir, `home-${lang}-${vw}x${vh}.png`) });
-  await page.locator('button.btn-gold-big').click();
+  // main menu → "Play" → new-game screen → "Start"
+  await page.locator('button.btn-gold-big').first().click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(outDir, `newgame-${lang}-${vw}x${vh}.png`) });
+  await page.locator('button.btn-gold-big').first().click();
   await page.waitForTimeout(400);
   const shot = async (name) => page.screenshot({ path: path.join(outDir, `${tag}-${name}.png`) });
   const taken = new Set();
@@ -66,6 +70,7 @@ const tag = `${mode}-${vw}x${vh}`;
         selected: s.selected,
         hand: g.hands[0],
         version: s.version,
+        trumpChanged: g.trumpChanged,
         plays: g.trick ? g.trick.plays.length : 0,
         winnerTeam: g.winnerTeam,
         humanTeam: g.players[0].team,
@@ -87,6 +92,10 @@ const tag = `${mode}-${vw}x${vh}`;
       await shot('game-over');
       console.log(`GAME OVER: ${rounds} rounds, ${humanMoves} human moves (${dragged} by drag), ${(Date.now() - t0) / 1000}s, winner team ${s.winnerTeam} (human ${s.humanTeam}), penalties ${s.totals}`);
       break;
+    }
+    if (s.trumpChanged && !taken.has('trump-changed')) {
+      await page.waitForTimeout(250);
+      await once('trump-changed');
     }
     // dialogs
     const paper = page.locator('.paper');

@@ -36,6 +36,11 @@ export interface RuleSettings {
   buraWinsRound: boolean;
   /** A player whose dealt 4 cards are worth 0 points may ask for a redeal. */
   redeal: boolean;
+  /**
+   * Trump changes at the end: one more card lies face down under the trump card.
+   * It is drawn last; when it is turned up its suit becomes the new trump.
+   */
+  trumpChange: boolean;
   /** Penalty points at which a player/team leaves the game. */
   penaltyLimit: number;
 }
@@ -107,6 +112,7 @@ export type GameEvent =
   | { type: 'combo'; player: number; kind: ComboKind }
   | { type: 'trickWon'; player: number; points: number }
   | { type: 'trumpDrawn'; player: number }
+  | { type: 'trumpChanged'; player: number; card: Card; suit: Suit }
   | { type: 'buraWin'; player: number }
   | { type: 'roundEnd' }
   | { type: 'gameOver'; team: number };
@@ -139,6 +145,12 @@ export interface GameState {
   trump: Suit;
   /** Seat holding the trump card; -1 while it lies under the deck, -2 once it has been played. */
   trumpHolder: number;
+  /** The face-down card under the trump card (trumpChange rule), or -1. */
+  finalCard: number;
+  /** Seat that drew the final card; -1 while in the deck, -2 once played. */
+  finalHolder: number;
+  /** The final card has been turned up and its suit is now trump. */
+  trumpChanged: boolean;
   hands: Card[][];
   taken: Card[][];
   tricksWon: number[];
