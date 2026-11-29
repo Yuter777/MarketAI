@@ -8,7 +8,7 @@ import type { TableLayout } from '../layout';
  * Deck at the left edge of the table, half off screen, with the trump card lying
  * crosswise under it (face up). With the trump-change rule a face-down card
  * peeks out under the trump card: it is drawn last, turned up, and its suit
- * becomes trump — after that it stays shown here as the new trump.
+ * becomes trump — after that only a suit badge marks the new trump here.
  */
 export function DeckView({ g, L, dealing }: { g: GameState; L: TableLayout; dealing: boolean }) {
   const { x, y, w } = L.deck;
@@ -43,14 +43,16 @@ export function DeckView({ g, L, dealing }: { g: GameState; L: TableLayout; deal
           {count}
         </div>
       ) : g.trumpChanged ? (
-        // the turned-up last card stays visible as the new trump
-        <motion.div className="absolute flex flex-col items-start gap-1" style={{ left: 4, top: y - w * 0.5 }} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-          <div style={{ transform: 'rotate(90deg)', transformOrigin: '50% 50%', marginLeft: w * 0.1 }}>
-            <CardFace card={g.finalCard} width={Math.round(w * 0.85)} />
-          </div>
-          <div className="mt-2 grid h-9 w-9 place-items-center rounded-full bg-white/90 shadow-lg">
-            <SuitIcon suit={g.trump} size={22} />
-          </div>
+        // the last card went into a player's hand; only its suit (the new trump) is marked here
+        <motion.div
+          key="changed"
+          className="absolute grid place-items-center rounded-full bg-white/90 shadow-lg ring-2 ring-amber-300"
+          style={{ left: 8, top: y - 22, width: 44, height: 44 }}
+          initial={{ scale: 1.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 16 }}
+        >
+          <SuitIcon suit={g.trump} size={28} />
         </motion.div>
       ) : (
         <div className="absolute grid place-items-center rounded-full bg-white/90 shadow-lg" style={{ left: 8, top: y - 22, width: 44, height: 44 }}>

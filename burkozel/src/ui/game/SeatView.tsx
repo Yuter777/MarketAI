@@ -24,18 +24,29 @@ export function TrickPile({ count, x, y, w }: { count: number; x: number; y: num
   );
 }
 
-/** Opponent cards: an open fan on top, or half-hidden at the screen edge for side seats. */
+/**
+ * Opponent cards, held like a hand: an open fan above the avatar for seats at the
+ * top, and a fan coming in from the screen edge for the side seats.
+ */
 function OpponentCards({ geom, count, w, screenW }: { geom: SeatGeom; count: number; w: number; screenW: number }) {
+  const h = w * 1.4;
   if (geom.pos === 'left' || geom.pos === 'right') {
-    const step = w * 0.55;
-    const total = w + step * (count - 1);
+    // The hand is held just off the edge: cards fan out around a point at the edge.
+    const dir = geom.pos === 'left' ? 1 : -1;
+    const pivotX = geom.pos === 'left' ? -h * 0.18 : screenW + h * 0.18;
+    const spread = count > 1 ? Math.min(14, 46 / (count - 1)) : 0;
     return (
       <>
         {Array.from({ length: count }).map((_, i) => {
-          const y = geom.cards.y - total / 2 + i * step;
-          const x = geom.pos === 'left' ? -w * 0.62 : screenW - w * 0.78;
+          const angle = dir * 90 + (i - (count - 1) / 2) * spread * dir;
           return (
-            <motion.div key={i} className="pointer-events-none absolute" style={{ left: x, top: y - w * 0.2 }} initial={{ opacity: 0 }} animate={{ opacity: 1, rotate: 90 }}>
+            <motion.div
+              key={i}
+              className="pointer-events-none absolute"
+              style={{ left: pivotX - w / 2, top: geom.cards.y - h, transformOrigin: '50% 100%' }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, rotate: angle }}
+            >
               <CardBack width={w} />
             </motion.div>
           );

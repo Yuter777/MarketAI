@@ -700,8 +700,11 @@ function endRound(state: GameState, buraWinner: number): GameState {
 function onNextRound(state: GameState): GameState {
   if (state.phase !== 'roundEnd') fail('Round is not over');
   const active = state.players.map((p) => !state.teams[p.team].out);
-  // TAXMIN: round 1 starts with a random player; then the first lead moves to the next player still in the game.
-  const starter = nextActive({ active, numSeats: state.numSeats }, state.roundStarter);
+  // Round 1 starts with a random player; after that the player who took the last
+  // trick of the round leads the next one (if they are out, the next player still in).
+  const last = state.lastTrick ? state.lastTrick.winner : -1;
+  const starter =
+    last >= 0 && active[last] ? last : nextActive({ active, numSeats: state.numSeats }, last >= 0 ? last : state.roundStarter);
   return startRound(state, starter, state.round + 1, []);
 }
 

@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { suitOf } from '../../engine/deck';
-import type { GameState } from '../../engine/types';
+import type { Card, GameState } from '../../engine/types';
 import { comboKindForHuman, useGame } from '../../store/gameStore';
 import { CardBack, CardFace } from '../components/Card';
 import type { TableLayout } from '../layout';
@@ -10,7 +10,17 @@ import { HUMAN, beatableCards, handOrder, isHumanTurn } from './logic';
 const SHAKE_A = [0, -9, 9, -6, 6, 0];
 const SHAKE_B = [0, 9, -9, 6, -6, 0];
 /** How far up a card must be dragged to count as "thrown on the table". */
-const DROP_DISTANCE = 70;
+const DROP_DISTANCE = 60;
+/** A quick flick upwards also throws the card, even if it travelled less. */
+const FLICK_DISTANCE = 30;
+const FLICK_SPEED = 450;
+/**
+ * A finger that moves less than this between down and up is a tap, not a drag.
+ * Real taps on a phone wobble a few pixels; Framer Motion's own `onTap` is not
+ * used because, after such a wobble turned into a tiny drag, it stopped
+ * answering on that card for good.
+ */
+const TAP_SLOP = 18;
 
 /**
  * The human's hand: big cards along the bottom edge, always sorted from the
@@ -23,6 +33,7 @@ export function Hand({ g, L, hidden }: { g: GameState; L: TableLayout; hidden: b
   const shake = useGame((s) => s.shake);
   const tapCard = useGame((s) => s.tapCard);
   const dragPlay = useGame((s) => s.dragPlay);
+  const press = useRef<{ card: Card; x: number; y: number } | null>(null);
   // Shake only right after an invalid move (not later when a card gets selected).
   const [shaking, setShaking] = useState(0);
   useEffect(() => {
@@ -62,6 +73,22 @@ export function Hand({ g, L, hidden }: { g: GameState; L: TableLayout; hidden: b
   }
   const mid = (n - 1) / 2;
 
+  // Our own tap detection: pointer down → up within TAP_SLOP pixels.
+  const onPointerDown = (card: Card, e: React.PointerEvent) => {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const start = { card, x: e.clientX, y: e.clientY };
+    press.current = start;
+    const finish = (ev: PointerEvent) => {
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('pointercancel', finish);
+      if (press.current !== start) return;
+      press.current = null;
+      if (ev.type === 'pointerup' && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < TAP_SLOP) tapCard(card);
+    };
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
+  };
+
   if (hidden) return null;
   return (
     <>
@@ -87,14 +114,19 @@ export function Hand({ g, L, hidden }: { g: GameState; L: TableLayout; hidden: b
               x: isSel && shaking ? (shaking % 2 ? SHAKE_A : SHAKE_B) : 0,
             }}
             transition={{ y: { duration: 0.14 }, x: { duration: 0.3 }, opacity: { duration: 0.2 }, layout: { duration: 0.3 } }}
-            onTap={() => tapCard(card)}
+            onPointerDown={(e) => onPointerDown(card, e)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') tapCard(card);
+            }}
+            tabIndex={0}
             drag={canAct}
             dragSnapToOrigin
             dragElastic={0.6}
             dragMomentum={false}
             whileDrag={{ scale: 1.15, rotate: 0, zIndex: 200 }}
             onDragEnd={(_, info) => {
-              if (info.offset.y < -DROP_DISTANCE) dragPlay(card);
+              const up = -info.offset.y;
+              if (up > DROP_DISTANCE || (up > FLICK_DISTANCE && info.velocity.y < -FLICK_SPEED)) dragPlay(card);
             }}
           >
             {canBeat && !isSel && (

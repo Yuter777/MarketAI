@@ -34,4 +34,24 @@ describe('automatic card selection for the human', () => {
     expect(g.turn).toBe(0);
     expect(autoSelection(g)).toEqual([]);
   });
+
+  it('answering a four-card combination with four trumps (Bura) selects the whole hand', () => {
+    const s = position({ settings: { combos: 'off' }, hands: ['6H 9H KH AH', '6D 7D 8D 9D'], trumpCard: '8H', leader: 1 });
+    const g = applyMove(s, { type: 'lead', player: 1, cards: cs('6D 7D 8D 9D') });
+    expect(g.turn).toBe(0);
+    expect(autoSelection(g).sort()).toEqual(cs('6H 9H KH AH').sort());
+  });
+
+  it('late in the round: all cards are trumps and the lead asks for all of them → all selected', () => {
+    const s = position({ settings: { combos: 'off' }, hands: ['9H AH', '6D 7D'], trumpCard: '8H', leader: 1 });
+    const g = applyMove(s, { type: 'lead', player: 1, cards: cs('6D 7D') });
+    expect(g.turn).toBe(0);
+    expect(autoSelection(g).sort()).toEqual(cs('9H AH').sort());
+  });
+
+  it('all trumps but only part of them is asked for → the player chooses', () => {
+    const s = position({ settings: { combos: 'off' }, hands: ['6H 9H KH AH', '6D 7D 8D 9D'], trumpCard: '8H', leader: 1 });
+    const g = applyMove(s, { type: 'lead', player: 1, cards: cs('6D 7D') });
+    expect(autoSelection(g)).toEqual([]);
+  });
 });

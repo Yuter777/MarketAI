@@ -100,19 +100,19 @@ function humanTurn(g: GameState): boolean {
 }
 
 /**
- * Cards picked for the human automatically: a combination on offer (Bura…)
- * → the whole hand; leading with nothing but trumps → all of them.
+ * Cards picked for the human automatically — only a Bura-like hand:
+ * a combination on offer (Bura…) → the whole hand; nothing but trumps in hand
+ * and the whole hand can (lead) or must (answer) go → all of it.
  * Nothing else is suggested — the player chooses.
  */
 export function autoSelection(g: GameState): Card[] {
   const hand = g.hands[HUMAN];
   if (comboKindForHuman(g)) return hand.slice();
   if (!humanTurn(g) || g.blind[HUMAN]) return [];
-  if (g.phase === 'lead') {
-    const allTrumps = hand.length >= 2 && hand.every((c) => suitOf(c) === g.trump);
-    return allTrumps && hand.length <= maxLeadCount(g) ? hand.slice() : [];
-  }
-  return [];
+  const allTrumps = hand.length >= 2 && hand.every((c) => suitOf(c) === g.trump);
+  if (!allTrumps) return [];
+  if (g.phase === 'lead') return hand.length <= maxLeadCount(g) ? hand.slice() : [];
+  return g.trick && g.trick.count === hand.length ? hand.slice() : [];
 }
 
 /** Play `cards` for the human: a lead, or (when answering) beat if they can, else throw them. */

@@ -1,2 +1,3 @@
-Avatars: "Lorelei" by Lisa Wischofsky (https://www.figma.com/community/file/1198749693280469639),
-licensed CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Generated with DiceBear (MIT).
+Avatars: "Avataaars" by Pablo Stanley (https://avataaars.com/),
+free for personal and commercial use. Generated locally with DiceBear (MIT, https://www.dicebear.com/)
+by scripts/gen-avatars.mjs.

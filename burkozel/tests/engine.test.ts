@@ -466,6 +466,40 @@ describe('penalties', () => {
   });
 });
 
+describe('who starts the next round', () => {
+  const finish = (winnerTakesAll: boolean, penalties = [0, 0, 0]) => {
+    const base = position({ settings: { combos: 'off', blindPlay: false, redeal: false }, hands: ['6H', '7H', 'AH'], trumpCard: '6S', leader: 0 });
+    const rest = cs('AS 10S KS QS JS 9S 8S 7S 6S 10H KH QH JH 9H 8H AD 10D KD QD JD 9D 8D 7D 6D AC 10C KC QC JC 9C 8C 7C 6C');
+    const g0: GameState = {
+      ...base,
+      deck: [],
+      taken: winnerTakesAll ? [[], [], rest] : [rest.slice(0, 16), rest.slice(16), []],
+      teams: base.teams.map((t, i) => ({ ...t, penalty: penalties[i] })),
+    };
+    let g = applyMove(g0, { type: 'lead', player: 0, cards: cs('6H') });
+    g = applyMove(g, { type: 'discard', player: 1, cards: cs('7H') });
+    g = applyMove(g, { type: 'beat', player: 2, cards: cs('AH') });
+    g = applyMove(g, { type: 'collect' });
+    expect(g.lastTrick!.winner).toBe(2);
+    return g;
+  };
+
+  it('the player who took the last trick leads the next round', () => {
+    const g = finish(true);
+    expect(g.phase).toBe('roundEnd');
+    const n = applyMove(g, { type: 'nextRound' });
+    expect(n.roundStarter).toBe(2);
+    expect(n.turn).toBe(2);
+  });
+
+  it('if that player is out of the game, the next one still in the game leads', () => {
+    const g = finish(false, [0, 0, 11]);
+    expect(g.teams[2].out).toBe(true);
+    const n = applyMove(g, { type: 'nextRound' });
+    expect(n.roundStarter).toBe(0);
+  });
+});
+
 describe('purity and replay', () => {
   it('same seed + same moves ⇒ same game', () => {
     const play = (seed: number) => {

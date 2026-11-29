@@ -79,7 +79,7 @@ const ZERO: Record<Counter, number> = { games: 0, wins: 0, roundsWon: 0, tricks:
 
 export const EMPTY_PROFILE: ProfileData = {
   name: '',
-  avatar: 11,
+  avatar: 3,
   xp: 0,
   coins: 100,
   counters: { ...ZERO },

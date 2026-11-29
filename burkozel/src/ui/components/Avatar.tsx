@@ -1,6 +1,6 @@
 import { avatarSrc, BOT_AVATARS, useProfile } from '../../store/profile';
 
-/** Round avatar picture (CC0 "Lorelei" set) with a gold ring, blue for a partner. */
+/** Round avatar picture ("Avataaars" people set) with a gold ring, blue for a partner. */
 export function Avatar({ n, size, ring = 'gold', dim = false }: { n: number; size: number; ring?: 'gold' | 'partner' | 'none'; dim?: boolean }) {
   const ringColor = ring === 'partner' ? '#5ec8ff' : ring === 'gold' ? '#f5e04a' : 'transparent';
   return (

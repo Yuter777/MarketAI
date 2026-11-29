@@ -117,10 +117,12 @@ export function computeLayout(winW: number, winH: number, numSeats: number, inse
     if (four) {
       const sideY = t.penalty.y + 4 + avatar / 2;
       const cardsY = sideY + avatar / 2 + oppCard * 1.9;
+      // the penalty number stands just past the fan of cards held at the edge
+      const penX = Math.round(oppCard * 1.4 * 0.85 + avatar * 0.3 + 10);
       seats[1] = {
         pos: 'left',
         avatar: { x: pad + avatar / 2, y: sideY },
-        penalty: { x: pad + oppCard * 0.75 + 26, y: cardsY },
+        penalty: { x: penX, y: cardsY },
         pile: { x: pad + oppCard * 0.6, y: sideY - avatar / 2 - oppCard * 0.9 },
         deck: { x: pad + avatar + oppCard * 1.2, y: sideY },
         cards: { x: 0, y: cardsY },
@@ -129,7 +131,7 @@ export function computeLayout(winW: number, winH: number, numSeats: number, inse
       seats[3] = {
         pos: 'right',
         avatar: { x: w - pad - avatar / 2, y: sideY },
-        penalty: { x: w - pad - oppCard * 0.75 - 26, y: cardsY },
+        penalty: { x: w - penX, y: cardsY },
         pile: { x: w - pad - oppCard * 0.6, y: sideY - avatar / 2 - oppCard * 0.9 },
         deck: { x: w - pad - avatar - oppCard * 1.2, y: sideY },
         cards: { x: w, y: cardsY },
@@ -146,7 +148,11 @@ export function computeLayout(winW: number, winH: number, numSeats: number, inse
   trickRight = Math.min(trickRight, Math.round(w - deckW * 0.95));
   const trick: Rect = { x: trickLeft, y: trickTop, w: trickRight - trickLeft, h: Math.max(90, trickBottom - trickTop) };
   const midY = trick.y + trick.h / 2;
-  const deck = { x: Math.round(-deckW * 0.18), y: Math.round(midY), w: deckW };
+  // Deck in the lower-left corner of the table, under the left player's cards
+  // (so it never covers them) and just above the human's info strip.
+  const deckH = deckW * 1.4;
+  const deckY = Math.max(midY, trickBottom - deckH / 2 - 12);
+  const deck = { x: Math.round(-deckW * 0.18), y: Math.round(deckY), w: deckW };
   const humanPile: Pt = { x: w - pad - oppCard * 0.55, y: Math.round(midY + deckW * 0.2) };
 
   seats[0] = {
