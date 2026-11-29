@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Burkozyol',
   webDir: 'dist',
   android: {
-    backgroundColor: '#0b3a3d',
+    backgroundColor: '#2b4f7c',
   },
   plugins: {
     SystemBars: {

@@ -9,7 +9,7 @@ body,
 #root {
   height: 100%;
   margin: 0;
-  background: #0b3a3d;
+  background: #2b4f7c;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
@@ -100,6 +100,21 @@ body {
   transform: scale(0.92);
 }
 
+.btn-ghost {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.22);
+  color: rgba(255, 255, 255, 0.92);
+  transition: transform 0.08s ease, background 0.15s;
+}
+.btn-ghost:active {
+  transform: scale(0.94);
+  background: rgba(0, 0, 0, 0.35);
+}
+
 /* ---- panels ---- */
 .panel {
   background: #123c40;
@@ -144,7 +159,7 @@ body {
 
 /* ---- cards ---- */
 .card-selected {
-  filter: drop-shadow(0 0 5px rgba(120, 200, 255, 1)) drop-shadow(0 0 2px rgba(160, 220, 255, 1));
+  filter: drop-shadow(0 0 6px rgba(140, 210, 255, 0.95));
 }
 .card-dim {
   filter: grayscale(0.85) brightness(0.62);

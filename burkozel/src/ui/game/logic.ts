@@ -10,39 +10,11 @@ export function isHumanTurn(g: GameState): boolean {
   return (g.phase === 'lead' || g.phase === 'follow') && g.turn === HUMAN && g.active[HUMAN];
 }
 
-export interface HandSlot {
-  card: Card;
-  x: number; // left edge, relative to the hand zone
-}
-
-/**
- * Lay out the human's hand inside the zone: cards of one suit overlap a little,
- * suits are separated by a gap ("none" sorting keeps the deal order, evenly spaced).
- */
-export function handSlots(g: GameState, sort: SortMode, cardW: number, zoneW: number): HandSlot[] {
+/** The human's hand in display order (grouped by suit, trumps last), or as dealt. */
+export function handOrder(g: GameState, sort: SortMode): Card[] {
   const hand = g.hands[HUMAN];
-  const ordered = g.blind[HUMAN] || sort === 'none' ? hand.slice() : sortHand(hand, g.trump, sort === 'left' ? 'asc' : 'desc');
-  if (ordered.length === 0) return [];
-  const grouped = !(g.blind[HUMAN] || sort === 'none');
-  let inStep = cardW * 0.62;
-  let gap = cardW + 10;
-  const width = (steps: number[]) => steps.reduce((a, b) => a + b, 0) + cardW;
-  const stepsFor = () =>
-    ordered.slice(1).map((c, i) => (grouped && suitOf(c) === suitOf(ordered[i]) ? inStep : grouped ? gap : cardW + 6));
-  let steps = stepsFor();
-  const avail = zoneW - 16;
-  if (width(steps) > avail) {
-    const f = (avail - cardW) / Math.max(1, width(steps) - cardW);
-    inStep *= f;
-    gap *= f;
-    steps = steps.map((s) => s * f);
-  }
-  const total = width(steps);
-  let x = (zoneW - total) / 2;
-  return ordered.map((card, i) => {
-    if (i > 0) x += steps[i - 1];
-    return { card, x };
-  });
+  if (g.blind[HUMAN] || sort === 'none') return hand.slice();
+  return sortHand(hand, g.trump, sort === 'left' ? 'asc' : 'desc');
 }
 
 /** Cards worth highlighting: during a reply, only cards that are part of some beating set. */

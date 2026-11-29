@@ -14,7 +14,7 @@
     "apk:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug",
     "aab:release": "npm run cap:sync && cd android && ./gradlew bundleRelease",
     "apk:release": "npm run cap:sync && cd android && ./gradlew assembleRelease",
-    "assets": "node scripts/render-assets.cjs ./assets && capacitor-assets generate --android --iconBackgroundColor '#0f4c4f' --iconBackgroundColorDark '#0b3a3d' --splashBackgroundColor '#0b3a3d' --splashBackgroundColorDark '#072a2c'",
+    "assets": "node scripts/render-assets.cjs ./assets && capacitor-assets generate --android --iconBackgroundColor '#3c6aa0' --iconBackgroundColorDark '#2b4f7c' --splashBackgroundColor '#3c6aa0' --splashBackgroundColorDark '#1d3557'",
     "e2e": "node scripts/e2e-playthrough.cjs"
   },
   "dependencies": {

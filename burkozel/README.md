@@ -1,8 +1,8 @@
 # Burkozyol (Буркозёл) — Android uchun karta o'yini
 
 Bura va Kozyol aralashmasi bo'lgan klassik MDH karta o'yini. Offlayn ishlaydi, kompyuterga (AI) qarshi o'ynaladi, reklama yo'q.
-Kartalar, avatarlar, ikonka, ovozlar va dizayn — hammasi original (SVG/CSS va WebAudio bilan chizilgan), boshqa o'yindan hech narsa
-olinmagan. Joylashuv va boshqaruv `BURKOZEL_QOSHIMCHA_2` talablariga ko'ra qilingan, lekin tashqi ko'rinish ataylab boshqa ilovaga
+Karta rasmlari — siz bergan **"Public Domain and CC0 Playing Cards"** to'plami (CC0 1.0, tijoriy foydalanish ham mumkin;
+`public/cards/LICENSE-CC0.txt`), WebP'ga kichraytirilgan. Avatarlar, ikonka, ovozlar (WebAudio sintezi) va qolgan dizayn original. Joylashuv va boshqaruv `BURKOZEL_QOSHIMCHA_2` talablariga ko'ra qilingan, lekin tashqi ko'rinish ataylab boshqa ilovaga
 o'xshatilmagan (Google Play "impersonation" qoidasi). Shrift: Nunito (SIL Open Font License), ilova ichiga joylangan.
 
 - 2, 3, 4 o'yinchi va 2×2 (juftlik juftlikka qarshi)
@@ -11,8 +11,11 @@ o'xshatilmagan (Google Play "impersonation" qoidasi). Shrift: Nunito (SIL Open F
 - Kombinatsiyalar: Bura, Moskva, Molodka, 4 konca
 - Sozlamalar: kozirni yashirish, qorong'ida o'yin, qayta tarqatish va boshqalar
 - **Portret (vertikal) ekran**: stol, avatarlar, vzyatka ustunlari, info panel va pastda ramkali qo'l
-- Boshqaruv: kartani bosing (yurishda shu mastdagi kartalar birga tanlanadi), keyin **stol markazini** bosing.
-  Javobda tanlangan kartalar ura olsa — uradi, aks holda yopiq tashlanadi. Noto'g'ri harakatda karta titraydi.
+- Boshqaruv (durak uslubi): kartani **yuqoriga sudrab stolga tashlang** (sudralayotgan karta kattalashadi), yoki kartani bosib
+  tanlang (yurishda shu mastdagi kartalar birga tanlanadi) va **stol markazini** bosing. Javobda tanlangan kartalar ura olsa —
+  uradi, aks holda yopiq tashlanadi. Noto'g'ri harakatda karta titraydi.
+- Pastda ramkasiz katta kartalar yelpig'ichi; koloda va ostidagi kozir karta doim chap chetda, sizning vzyatkalaringiz o'ng chetda
+- Yumshoq, past ovozlar: karta qo'yilganda yengil "tuk", vzyatkada shishasimon "tink", g'alabada marimba ohangi
 - Bosh ekran — stol ustidagi sozlamalar paneli (◀ qiymat ▶), "i" (ilova haqida, statistika), "?" (qoidalar)
 - AI "gapiradi" (20 ta ibora × 3 til), kombinatsiya banneri, tarqatish va kozir ochilish animatsiyasi,
   raund oxirida "+N" jarima raqamlari, birinchi o'yinda qisqa ko'rsatma
@@ -142,14 +145,15 @@ burkozel/
       ai/              # easy.ts, medium.ts, hard.ts, worker.ts
     store/             # Zustand: o'yin, sozlamalar, statistika, AI ishga tushirish
     ui/
-      components/      # Card (SVG kartalar va orqa tomonlar), Avatar, Modal/tugmalar, Icon
+      components/      # Card (CC0 karta rasmlari), Avatar, Modal/tugmalar, Icon
       game/            # portret stol: Hand, TrickView, SeatView, InfoPanel, DeckView, Overlays, Dialogs
       layout.ts        # ekran o'lchamiga qarab hamma joylashuvni hisoblaydi
       screens/         # Home (sozlamalar paneli), Rules, Game
     i18n/              # uz, ru, en
   tests/               # Vitest
   android/             # Capacitor Android loyihasi
-  assets/              # ikonka/splash manbalari
+  public/cards/        # 36 ta karta + 2 orqa tomon (WebP, CC0); fayl nomi = engine karta raqami
+  assets/              # ikonka/splash (CC0 kartalardan generatsiya qilinadi: npm run assets)
   scripts/             # brauzerda o'ynash testi, ikonka generatsiyasi
 ```
 

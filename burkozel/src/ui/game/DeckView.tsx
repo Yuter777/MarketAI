@@ -1,34 +1,53 @@
 import { motion } from 'framer-motion';
 import type { GameState } from '../../engine/types';
 import { CardBack, CardFace } from '../components/Card';
-import type { Pt } from '../layout';
+import { SuitIcon } from '../components/SuitIcon';
+import type { TableLayout } from '../layout';
 
-/** Deck next to the dealer, with the trump card lying crosswise underneath. */
-export function DeckView({ g, at, w, count, showTrump }: { g: GameState; at: Pt; w: number; count: number; showTrump: boolean }) {
-  const trumpUnder = showTrump && g.trumpHolder === -1 && count > 0;
-  const layers = Math.min(3, Math.max(0, count - 1));
+/**
+ * Deck at the left edge of the table, half off screen, with the trump card lying
+ * crosswise under it (face up) — always in the same place. When the deck is gone,
+ * the trump suit stays there as a badge.
+ */
+export function DeckView({ g, L, dealing }: { g: GameState; L: TableLayout; dealing: boolean }) {
+  const { x, y, w } = L.deck;
+  const h = w * 1.4;
+  const count = g.deck.length;
+  const trumpUnder = g.trumpHolder === -1 && count > 0 && !dealing;
+  const layers = Math.min(4, Math.max(0, count - 1));
   return (
-    <motion.div
-      className="pointer-events-none absolute z-[5]"
-      style={{ left: at.x - w / 2, top: at.y - w * 0.7, width: w, height: w * 1.4 }}
-      layout
-      transition={{ duration: 0.4 }}
-    >
+    <div className="pointer-events-none absolute z-[6]" style={{ left: 0, top: 0 }}>
       {trumpUnder && (
-        <div className="absolute" style={{ left: w * 0.35, top: w * 0.1, transform: 'rotate(90deg)' }}>
+        <motion.div
+          className="absolute"
+          style={{ left: x + w * 0.55 - w / 2, top: y - h / 2, rotate: 90 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+        >
           {g.settings.hideTrump ? <CardBack width={w} /> : <CardFace card={g.trumpCard} width={w} />}
-        </div>
+        </motion.div>
       )}
-      {Array.from({ length: layers }).map((_, i) => (
-        <div key={i} className="absolute" style={{ left: -i * 1.2, top: -i * 1.2 }}>
-          <CardBack width={w} />
-        </div>
-      ))}
-      {count > 0 && (
-        <div className="absolute -left-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-black/75 px-1 text-[11px] font-black text-white">
+      {count > 1 &&
+        Array.from({ length: layers }).map((_, i) => (
+          <div key={i} className="absolute" style={{ left: x - w / 2 + i * 1.5, top: y - h / 2 - i * 1.5 }}>
+            <CardBack width={w} />
+          </div>
+        ))}
+      {count > 0 ? (
+        <div
+          className="absolute rounded-full bg-black/55 px-2 text-[13px] font-black leading-6 text-white"
+          style={{ left: 6, top: y + h / 2 + 6 }}
+        >
           {count}
         </div>
+      ) : (
+        <div
+          className="absolute grid place-items-center rounded-full bg-white/90 shadow-lg"
+          style={{ left: 8, top: y - 22, width: 44, height: 44 }}
+        >
+          <SuitIcon suit={g.trump} size={28} />
+        </div>
       )}
-    </motion.div>
+    </div>
   );
 }

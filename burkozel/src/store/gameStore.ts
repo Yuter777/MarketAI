@@ -58,6 +58,8 @@ interface GameStore {
   tapCard: (c: Card) => void;
   /** Tap on the middle of the table: play the selection (lead / beat-or-throw / declare). */
   tapTable: () => void;
+  /** A card dragged up onto the table: play it (with the selection it belongs to). */
+  dragPlay: (c: Card) => void;
   /** Tap anywhere: start the round, collect a trick in "on tap" mode. */
   tapScreen: () => void;
   finishDeal: () => void;
@@ -94,6 +96,20 @@ function name(seat: number): string {
 
 function humanTurn(g: GameState): boolean {
   return (g.phase === 'lead' || g.phase === 'follow') && g.turn === HUMAN && g.active[HUMAN];
+}
+
+/** Play `cards` for the human: a lead, or (when answering) beat if they can, else throw them. */
+function playSelection(game: GameState, cards: Card[], play: (m: Move) => boolean): boolean {
+  if (game.phase === 'lead') {
+    if (game.blind[HUMAN]) return cards.length === 1 && play({ type: 'blindPlay', player: HUMAN, cards });
+    if (cards.length >= 1 && cards.length <= maxLeadCount(game) && allSameSuit(cards)) return play({ type: 'lead', player: HUMAN, cards });
+    return false;
+  }
+  const trick = game.trick!;
+  if (cards.length !== trick.count) return false;
+  if (game.blind[HUMAN]) return play({ type: 'blindPlay', player: HUMAN, cards });
+  const canBeat = findCover(bestPlay(trick).cards, cards, game.trump) !== null;
+  return play({ type: canBeat ? 'beat' : 'discard', player: HUMAN, cards });
 }
 
 export const useGame = create<GameStore>((set, get) => {
@@ -206,29 +222,35 @@ export const useGame = create<GameStore>((set, get) => {
         return;
       }
       if (!humanTurn(game)) return;
+      if (!playSelection(game, selected, play)) shake();
+    },
+
+    dragPlay: (c) => {
+      const { game, selected, intro, play } = get();
+      if (!game || intro !== 'done') return;
+      if (game.phase === 'combo' && game.turn === HUMAN) {
+        play({ type: 'combo', player: HUMAN, declare: true });
+        return;
+      }
+      if (!humanTurn(game)) return;
+      let cards: Card[];
       if (game.phase === 'lead') {
-        if (game.blind[HUMAN]) {
-          if (selected.length === 1) play({ type: 'blindPlay', player: HUMAN, cards: selected });
-          else shake();
+        // The dragged card leads together with the cards selected with it, otherwise alone.
+        cards = selected.includes(c) ? selected : [c];
+      } else {
+        const need = game.trick!.count;
+        cards = selected.includes(c) ? selected : [...selected, c].slice(-need);
+        if (cards.length < need) {
+          // Not enough cards yet: keep the dragged one selected and wait for the rest.
+          set({ selected: cards });
+          playSound('click', useSettings.getState().sound);
           return;
         }
-        if (selected.length >= 1 && selected.length <= maxLeadCount(game) && allSameSuit(selected)) {
-          play({ type: 'lead', player: HUMAN, cards: selected });
-        } else shake();
-        return;
       }
-      const trick = game.trick!;
-      if (selected.length !== trick.count) {
+      if (!playSelection(game, cards, play)) {
+        set({ selected: cards });
         shake();
-        return;
       }
-      if (game.blind[HUMAN]) {
-        play({ type: 'blindPlay', player: HUMAN, cards: selected });
-        return;
-      }
-      // One gesture: beat if the chosen cards can, otherwise throw them face down.
-      const canBeat = findCover(bestPlay(trick).cards, selected, game.trump) !== null;
-      play({ type: canBeat ? 'beat' : 'discard', player: HUMAN, cards: selected });
     },
 
     tapScreen: () => {

@@ -4,11 +4,11 @@ import { makeCard } from '../../engine/deck';
 import type { AiLevel, ComboMode, Mode } from '../../engine/types';
 import { LANGS, useT, type TKey } from '../../i18n';
 import { useGame } from '../../store/gameStore';
-import { useSettings, type AppSettings, type CardBackStyle, type CollectMode, type IndexStyle, type SortMode, type TableChoice } from '../../store/settings';
+import { useSettings, type AppSettings, type CardBackStyle, type CollectMode, type SortMode, type TableChoice } from '../../store/settings';
 import { useStats } from '../../store/stats';
-import { CardBack, CardFace, INDEX_LABELS } from '../components/Card';
+import { CardBack, CardFace } from '../components/Card';
 import { GoldButton, Modal, SquareButton } from '../components/Modal';
-import { NOISE_BG, TABLES } from '../theme';
+import { CLOTH_BG, NOISE_BG, TABLES } from '../theme';
 
 interface RowDef<K extends keyof AppSettings> {
   key: K;
@@ -66,15 +66,14 @@ function useRows(): { view: AnyRow[]; rules: AnyRow[] } {
           </span>
         ),
     },
-    { key: 'indexStyle', label: 'rowCards', options: ['cyr', 'lat', 'intl'] as IndexStyle[], show: (v: IndexStyle) => INDEX_LABELS[v].slice(4, 7).concat(INDEX_LABELS[v][8]).join(' ') },
     {
       key: 'cardBack',
       label: 'rowBack',
-      options: ['blue', 'red', 'green', 'violet'] as CardBackStyle[],
+      options: ['blue', 'red'] as CardBackStyle[],
       show: (v: CardBackStyle) => (
         <span className="flex items-center gap-2">
           <CardBack width={16} style={v} />
-          {t(({ blue: 'backBlue', red: 'backRed', green: 'backGreen', violet: 'backViolet' } as const)[v])}
+          {t(v === 'blue' ? 'backBlue' : 'backRed')}
         </span>
       ),
     },
@@ -177,7 +176,7 @@ export function HomeScreen() {
 
   return (
     <div className="fixed inset-0 overflow-hidden" style={{ background: TABLES[table] }}>
-      <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: NOISE_BG }} />
+      <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: `${NOISE_BG}, ${CLOTH_BG}` }} />
       <TableDecor />
       <div className="pt-safe pb-safe relative flex h-full items-center justify-center overflow-y-auto px-[4%]">
         <motion.div

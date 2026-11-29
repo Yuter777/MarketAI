@@ -14,9 +14,10 @@ import { SPEED } from '../useGameDriver';
 import { HUMAN } from './logic';
 
 /** Cards fly from the deck to every player (80 ms apart), then the trump card turns over. */
-export function DealOverlay({ g, L, deckAt, onDone }: { g: GameState; L: TableLayout; deckAt: Pt; onDone: () => void }) {
+export function DealOverlay({ g, L, onDone }: { g: GameState; L: TableLayout; onDone: () => void }) {
+  const deckAt: Pt = { x: L.deck.x, y: L.deck.y };
   const order = useMemo(() => seatsFrom(g, g.roundStarter), [g]);
-  const w = L.oppCard * 1.15;
+  const w = L.deck.w;
   const flights = useMemo(() => {
     const out: { seat: number; i: number }[] = [];
     for (let r = 0; r < 4; r++) for (const s of order) out.push({ seat: s, i: out.length });
@@ -36,7 +37,7 @@ export function DealOverlay({ g, L, deckAt, onDone }: { g: GameState; L: TableLa
     return () => clearTimeout(t);
   }, [flipAt, onDone]);
   const target = (seat: number): Pt => {
-    if (seat === HUMAN) return { x: L.handZone.x + L.handZone.w / 2, y: L.handZone.y + L.handZone.h / 2 };
+    if (seat === HUMAN) return { x: L.w / 2, y: L.handTop + L.handCard * 0.6 };
     const c = L.seats[seat].cards;
     return { x: Math.min(L.w - 24, Math.max(24, c.x)), y: c.y };
   };
@@ -61,9 +62,9 @@ export function DealOverlay({ g, L, deckAt, onDone }: { g: GameState; L: TableLa
       <motion.div
         className="absolute"
         style={{ left: deckAt.x - w / 2, top: deckAt.y - w * 0.7, perspective: 600 }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: flipAt - 0.05 }}
+        initial={{ opacity: 0, x: 0 }}
+        animate={{ opacity: 1, x: w * 0.5 }}
+        transition={{ delay: flipAt - 0.05, x: { delay: flipAt, duration: 0.4 * SPEED } }}
       >
         <motion.div
           style={{ transformStyle: 'preserve-3d', position: 'relative', width: w, height: w * 1.4 }}

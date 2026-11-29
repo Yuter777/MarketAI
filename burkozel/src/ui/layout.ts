@@ -32,16 +32,18 @@ export interface TableLayout {
   top: number;
   bottom: number;
   pad: number;
+  /** Width of a card in the human's hand. */
   handCard: number;
+  /** y of the top edge of an unselected hand card (cards run a little past the bottom edge). */
+  handTop: number;
   oppCard: number;
   avatar: number;
   trick: Rect;
   info: Rect;
-  handZone: Rect;
-  bottomRowY: number;
   humanPenalty: Pt;
   humanPile: Pt;
-  trumpIcon: Pt;
+  /** Deck + trump card, fixed at the left edge (centre point and card width). */
+  deck: Pt & { w: number };
   seats: Record<number, SeatGeom>;
 }
 
@@ -63,15 +65,15 @@ export function computeLayout(winW: number, winH: number, numSeats: number, inse
   const top = insetTop;
   const bottom = h - insetBottom;
   const pad = 10;
-  const handCard = Math.round(clamp(w * 0.21, 62, 124));
+  const handCard = Math.round(clamp(w * 0.27, 70, 150));
   const oppCard = Math.round(clamp(w * 0.085, 26, 50));
-  const avatar = Math.round(clamp(w * 0.15, 50, 80));
+  const avatar = Math.round(clamp(w * 0.14, 48, 76));
 
-  const bottomRowY = bottom - 30; // centre line of the trump icon / pile row
-  const handZoneH = Math.round(handCard * 1.4 + 30);
-  const handZone: Rect = { x: pad, y: bottomRowY - 26 - handZoneH, w: w - pad * 2, h: handZoneH };
-  const info: Rect = { x: pad, y: handZone.y - 8 - 44, w: w - pad * 2, h: 44 };
-  const humanPenalty: Pt = { x: w / 2, y: info.y - 28 };
+  // Hand: big cards along the bottom, about an eighth of each card below the edge.
+  const handTop = Math.round(bottom - handCard * 1.4 * 0.88);
+  const info: Rect = { x: pad + 6, y: handTop - 34 - 36, w: w - pad * 2 - 12, h: 36 };
+  const humanPenalty: Pt = { x: w / 2, y: info.y - 24 };
+  const deckW = Math.round(clamp(w * 0.17, 50, 100));
 
   const fanH = oppCard * 1.4;
   const seats: Record<number, SeatGeom> = {};
@@ -138,45 +140,54 @@ export function computeLayout(winW: number, winH: number, numSeats: number, inse
     }
   }
 
-  const trickBottom = humanPenalty.y - 24;
+  const trickBottom = humanPenalty.y - 22;
+  // Keep clear of the deck (left edge) and the human's trick pile (right edge).
+  trickLeft = Math.max(trickLeft, Math.round(deckW * 1.25));
+  trickRight = Math.min(trickRight, Math.round(w - deckW * 0.95));
   const trick: Rect = { x: trickLeft, y: trickTop, w: trickRight - trickLeft, h: Math.max(90, trickBottom - trickTop) };
+  const midY = trick.y + trick.h / 2;
+  const deck = { x: Math.round(-deckW * 0.18), y: Math.round(midY), w: deckW };
+  const humanPile: Pt = { x: w - pad - oppCard * 0.55, y: Math.round(midY + deckW * 0.2) };
 
   seats[0] = {
     pos: 'bottom',
-    avatar: { x: w / 2, y: handZone.y + handZone.h / 2 },
+    avatar: { x: w / 2, y: handTop + handCard * 0.7 },
     penalty: humanPenalty,
-    pile: { x: w - pad - oppCard * 0.9, y: bottomRowY },
-    deck: { x: pad + oppCard * 1.2, y: humanPenalty.y - 6 },
-    cards: { x: w / 2, y: handZone.y + handZone.h / 2 },
+    pile: humanPile,
+    deck: { x: deck.x, y: deck.y },
+    cards: { x: w / 2, y: handTop + handCard * 0.6 },
     bubble: { x: w / 2, y: humanPenalty.y, side: 'right', maxW: w / 2 - pad },
   };
 
-  return {
-    w,
-    h,
-    left,
-    top,
-    bottom,
-    pad,
-    handCard,
-    oppCard,
-    avatar,
-    trick,
-    info,
-    handZone,
-    bottomRowY,
-    humanPenalty,
-    humanPile: seats[0].pile,
-    trumpIcon: { x: pad + 24, y: bottomRowY },
-    seats,
-  };
+  return { w, h, left, top, bottom, pad, handCard, handTop, oppCard, avatar, trick, info, humanPenalty, humanPile, deck, seats };
 }
 
-/** Table-card width for a trick of `count` columns that must fit the trick area. */
-export function tableCardWidth(L: TableLayout, count: number, depth: number): number {
-  const byWidth = (L.trick.w - 18) / (count + 0.25 * depth + 0.3);
-  const byHeight = L.trick.h / (1.4 + 0.26 * depth + 0.15);
-  return Math.round(clamp(Math.min(L.w * 0.2, byWidth, byHeight), 36, 110));
+export interface TrickGrid {
+  card: number;
+  perRow: number;
+  rows: number;
+  /** Offset of each answering card on top of the one before (durak style). */
+  dx: number;
+  dy: number;
+}
+
+/**
+ * Size the table cards: one row of up to four columns, or two rows when that
+ * gives bigger cards. `depth` = how many answers can stack on a column.
+ */
+export function trickGrid(L: TableLayout, count: number, depth: number): TrickGrid {
+  const kx = 0.24;
+  const ky = 0.13;
+  const fit = (perRow: number, rows: number) => {
+    const byW = (L.trick.w - (perRow - 1) * 10) / (perRow * (1 + kx * depth));
+    const byH = (L.trick.h - (rows - 1) * 12) / (rows * (1.4 + ky * depth));
+    return Math.min(byW, byH, L.w * 0.25);
+  };
+  const one = fit(count, 1);
+  const two = count > 2 ? fit(Math.ceil(count / 2), 2) : 0;
+  const useTwo = two > one * 1.15;
+  const card = Math.round(clamp(useTwo ? two : one, 34, 130));
+  return { card, perRow: useTwo ? Math.ceil(count / 2) : count, rows: useTwo ? 2 : 1, dx: card * kx, dy: card * ky };
 }
 
 function readInsets(): { top: number; bottom: number } {

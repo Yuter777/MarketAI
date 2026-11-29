@@ -24,7 +24,7 @@ export function InfoPanel({ g, L, thinkingSeat }: { g: GameState; L: TableLayout
 
   let left: React.ReactNode = null;
   if (combo) left = <span className="text-amber-200">{t(`combo_${combo}` as TKey)}!</span>;
-  else if (myTurn) left = <span className="rounded-md bg-white px-2 py-0.5 text-[#0b3a3d]">{t('yourTurn')}</span>;
+  else if (myTurn) left = <span className="whitespace-nowrap rounded-md bg-white px-1.5 py-0.5 text-[13px] text-[#1d3557]">{t('yourTurn')}</span>;
   else if (thinkingSeat > 0) left = <span className="text-white/55">{t('thinking', { name: seatName(thinkingSeat, lang) })}</span>;
 
   let center: React.ReactNode = null;
@@ -45,10 +45,10 @@ export function InfoPanel({ g, L, thinkingSeat }: { g: GameState; L: TableLayout
 
   return (
     <div
-      className="panel absolute z-30 flex items-center justify-between gap-2 px-2.5 text-[14px] font-extrabold"
-      style={{ left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: 12 }}
+      className="absolute z-30 flex items-center justify-between gap-2 rounded-full bg-black/25 px-3 text-[14px] font-extrabold text-white"
+      style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
     >
-      <div className="min-w-0 flex-1 truncate">{left}</div>
+      <div className="min-w-0 flex-1 overflow-hidden">{left}</div>
       <div className="shrink-0 truncate text-[17px]">{center}</div>
       <div className="flex min-w-0 flex-1 justify-end">
         {combo ? (

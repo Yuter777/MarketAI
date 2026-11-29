@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { useEffect, useState } from 'react';
 import { useT } from './i18n';
 import { useGame } from './store/gameStore';
-import { CardDefs } from './ui/components/Card';
+import { preloadCards } from './ui/components/Card';
 import { GameScreen } from './ui/screens/GameScreen';
 import { HomeScreen } from './ui/screens/HomeScreen';
 import { RulesScreen } from './ui/screens/RulesScreen';
@@ -33,6 +33,8 @@ export default function App() {
   const t = useT();
   const landscapePhone = useIsLandscapePhone();
 
+  useEffect(() => preloadCards(), []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') handleBack();
@@ -50,7 +52,6 @@ export default function App() {
 
   return (
     <>
-      <CardDefs />
       {screen === 'home' && <HomeScreen />}
       {screen === 'rules' && <RulesScreen />}
       {screen === 'game' && <GameScreen />}

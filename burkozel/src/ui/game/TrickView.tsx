@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import type { GameState } from '../../engine/types';
 import { CardBack, CardFace } from '../components/Card';
-import { type Pt, type TableLayout, tableCardWidth } from '../layout';
+import { type Pt, type TableLayout, trickGrid } from '../layout';
 import { HUMAN, bestFrame, trickColumns } from './logic';
 
 /** Small deterministic "random" tilt for thrown cards (±4°). */
@@ -21,25 +21,34 @@ export function TrickView({ g, L, winnerPile }: { g: GameState; L: TableLayout; 
   const count = trick?.count ?? 1;
   // Size and centre for the deepest possible stack, so nothing moves as players answer.
   const maxDepth = Math.max(1, g.active.filter(Boolean).length - 1);
-  const tc = tableCardWidth(L, count, maxDepth);
+  const grid = trickGrid(L, count, maxDepth);
+  const tc = grid.card;
   const ch = tc * 1.4;
-  const dx = tc * 0.16;
-  const dy = tc * 0.24;
-  const colGap = tc + 8;
-  const blockW = colGap * (count - 1) + tc + dx * maxDepth;
-  const blockH = ch + dy * maxDepth;
-  const x0 = L.trick.x + (L.trick.w - blockW) / 2;
-  const y0 = L.trick.y + (L.trick.h - blockH) / 2;
+  const { dx, dy } = grid;
+  const colW = tc + dx * maxDepth;
+  const rowH = ch + dy * maxDepth;
+  const gapX = 10;
+  const gapY = 12;
+  const rowsUsed = grid.rows;
   const frame = bestFrame(g);
   const best = trick?.bestIndex ?? -1;
+  const pos = (col: number, depth: number) => {
+    const row = Math.floor(col / grid.perRow);
+    const inRow = col % grid.perRow;
+    const colsInRow = Math.min(grid.perRow, count - row * grid.perRow);
+    const rowW = colsInRow * colW + (colsInRow - 1) * gapX;
+    const blockH = rowsUsed * rowH + (rowsUsed - 1) * gapY;
+    const x = L.trick.x + (L.trick.w - rowW) / 2 + inRow * (colW + gapX) + depth * dx;
+    const y = L.trick.y + (L.trick.h - blockH) / 2 + row * (rowH + gapY) + depth * dy;
+    return { x, y };
+  };
 
   return (
     <AnimatePresence custom={winnerPile}>
       {trick &&
         cols.map(({ card, col, depth, play }) => {
           const p = trick.plays[play];
-          const x = x0 + col * colGap + depth * dx;
-          const y = y0 + depth * dy;
+          const { x, y } = pos(col, depth);
           const from = L.seats[p.player]?.avatar ?? { x: L.w / 2, y: 0 };
           const faceDown = p.kind === 'discard';
           const human = p.player === HUMAN;
@@ -49,10 +58,11 @@ export function TrickView({ g, L, winnerPile }: { g: GameState; L: TableLayout; 
               key={card}
               layoutId={`card-${card}`}
               className={['absolute', isBest ? (frame === 'green' ? 'win-green' : 'win-yellow') : ''].join(' ')}
-              style={{ left: x, top: y, zIndex: 10 + play * 6 + col, borderRadius: tc * 0.08, perspective: 600 }}
+              style={{ left: x, top: y, zIndex: 10 + play * 6 + col, borderRadius: tc * 0.06, perspective: 600 }}
               custom={winnerPile}
               initial={human ? false : { x: from.x - x - tc / 2, y: from.y - y - ch / 2, opacity: 0, scale: 0.6, rotate: -20 }}
-              animate={{ x: 0, y: 0, opacity: 1, scale: 1, rotate: faceDown ? tilt(card) : 0 }}
+              // durak-style: the lead lies a little askew, each answer on top turned the other way
+              animate={{ x: 0, y: 0, opacity: 1, scale: 1, rotate: faceDown ? tilt(card) : depth === 0 ? -3 : 7 }}
               transition={{ duration: p.kind === 'beat' ? 0.25 : 0.3, ease: 'easeOut' }}
               variants={{
                 gone: (to: Pt | null) => ({

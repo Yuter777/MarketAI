@@ -73,6 +73,7 @@ const tag = `${mode}-${vw}x${vh}`;
     });
 
   let humanMoves = 0;
+  let dragged = 0;
   let rounds = 0;
   const t0 = Date.now();
   for (let iter = 0; iter < 30000; iter++) {
@@ -81,7 +82,7 @@ const tag = `${mode}-${vw}x${vh}`;
     if (s.phase === 'gameOver') {
       await page.waitForTimeout(800);
       await shot('game-over');
-      console.log(`GAME OVER: ${rounds} rounds, ${humanMoves} human moves, ${(Date.now() - t0) / 1000}s, winner team ${s.winnerTeam} (human ${s.humanTeam}), penalties ${s.totals}`);
+      console.log(`GAME OVER: ${rounds} rounds, ${humanMoves} human moves (${dragged} by drag), ${(Date.now() - t0) / 1000}s, winner team ${s.winnerTeam} (human ${s.humanTeam}), penalties ${s.totals}`);
       break;
     }
     // dialogs
@@ -136,6 +137,22 @@ const tag = `${mode}-${vw}x${vh}`;
         await page.locator('button[aria-label="table"]').click();
       } else {
         const want = move.cards;
+        // Every other single-card move is played by dragging the card up onto the table.
+        if (want.length === 1 && humanMoves % 2 === 1) {
+          const el = page.locator(`[data-card="${want[0]}"]`);
+          const box = await el.boundingBox();
+          const sx = box.x + box.width * 0.5;
+          const sy = box.y + box.height * 0.3;
+          await page.mouse.move(sx, sy);
+          await page.mouse.down();
+          for (let k = 1; k <= 8; k++) await page.mouse.move(sx, sy - k * 22);
+          if (!taken.has('dragging')) await once('dragging');
+          await page.mouse.up();
+          dragged++;
+          humanMoves++;
+          await page.waitForTimeout(150);
+          continue;
+        }
         for (let attempt = 0; attempt < 8; attempt++) {
           const sel = (await state()).selected;
           const missing = want.filter((c) => !sel.includes(c));
