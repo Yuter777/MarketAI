@@ -5,7 +5,15 @@ const config: CapacitorConfig = {
   appName: 'Burkozyol',
   webDir: 'dist',
   android: {
-    backgroundColor: '#0a3a28',
+    backgroundColor: '#0b3a3d',
+  },
+  plugins: {
+    SystemBars: {
+      // light status-bar icons on the dark teal table; insets are passed to CSS (env / --safe-area-inset-*)
+      style: 'DARK',
+      insetsHandling: 'css',
+      initialViewportFitValueHint: 'cover',
+    },
   },
 };
 

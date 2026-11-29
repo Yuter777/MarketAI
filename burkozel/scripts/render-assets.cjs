@@ -22,7 +22,7 @@ const dir = process.argv[2];
   await render(`<div style="position:relative;width:1024px;height:1024px">${layer(bg, 1024)}</div>`, 1024, 1024, `${dir}/icon-background.png`);
   // full icon: background + slightly larger foreground (no adaptive mask)
   await render(`<div style="position:relative;width:1024px;height:1024px">${layer(bg, 1024)}<div style="position:absolute;left:-102px;top:-102px">${layer(fg, 1228)}</div></div>`, 1024, 1024, `${dir}/icon-only.png`);
-  const splash = (dark) => `<div style="position:relative;width:2732px;height:2732px;background:${dark ? '#06241a' : 'radial-gradient(ellipse at 50% 45%, #1f7a55 0%, #135c3f 45%, #0a3a28 100%)'}">
+  const splash = (dark) => `<div style="position:relative;width:2732px;height:2732px;background:${dark ? '#072a2c' : 'radial-gradient(ellipse at 50% 45%, #17696d 0%, #0f4c4f 45%, #0b3a3d 100%)'}">
      <div style="position:absolute;left:966px;top:860px">${layer(fg, 800)}</div>
      <div style="position:absolute;width:100%;top:1600px;text-align:center;font:900 190px system-ui,Roboto,sans-serif;color:#fff;letter-spacing:-4px">Burkozyol</div></div>`;
   await render(splash(false), 2732, 2732, `${dir}/splash.png`);

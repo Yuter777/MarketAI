@@ -1,11 +1,12 @@
 /**
- * Browser play-through: opens the built game, plays complete games as the human
- * through the real UI (tapping cards and buttons), and saves screenshots.
+ * Browser play-through for the portrait UI: plays complete games as the human
+ * through the real controls (tap cards, then tap the middle of the table) and
+ * saves screenshots.
  *
  *   npm run build && npx vite preview --port 4173 &
- *   node scripts/e2e-playthrough.cjs http://localhost:4173 ./shots 4 medium
+ *   node scripts/e2e-playthrough.cjs http://localhost:4173 ./shots 4 medium uz 360x800
  *
- * Needs Playwright with Chromium available (`npm i -D playwright` + `npx playwright install chromium`).
+ * Needs Playwright with Chromium.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -16,131 +17,154 @@ const outDir = process.argv[3] || './shots';
 const mode = process.argv[4] || '4';
 const ai = process.argv[5] || 'medium';
 const lang = process.argv[6] || 'uz';
+const [vw, vh] = (process.argv[7] || '360x800').split('x').map(Number);
+const extra = JSON.parse(process.argv[8] || '{}');
 fs.mkdirSync(outDir, { recursive: true });
+const tag = `${mode}-${vw}x${vh}`;
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 800, height: 360 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const page = await browser.newPage({ viewport: { width: vw, height: vh }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.addInitScript(
-    ([mode, ai, lang]) => {
+    ([settings]) => {
       if (!sessionStorage.getItem('init')) {
         localStorage.clear();
-        localStorage.setItem(
-          'burkozel.settings.v1',
-          JSON.stringify({ mode, aiLevel: ai, lang, collect: 'auto', combos: 'always', fourEnds: true, sound: false }),
-        );
+        localStorage.setItem('burkozel.settings.v2', JSON.stringify(settings));
         sessionStorage.setItem('init', '1');
       }
     },
-    [mode, ai, lang],
+    [{ mode, aiLevel: ai, lang, collect: 'auto', combos: 'always', fourEnds: true, sound: false, ...extra }],
   );
   await page.goto(`${base}/?e2e&fast`);
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: path.join(outDir, `menu-${lang}.png`) });
-  await page.locator('button').filter({ hasText: /O'ynash|Играть|Play/ }).first().click();
-  await page.waitForTimeout(600);
-
-  const shot = async (name) => page.screenshot({ path: path.join(outDir, `${mode}-${name}.png`) });
-  let humanMoves = 0;
-  let rounds = 0;
-  let shotsTaken = new Set();
-  const t0 = Date.now();
-  for (let iter = 0; iter < 20000; iter++) {
-    const info = await page.evaluate(() => {
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: path.join(outDir, `home-${lang}-${vw}x${vh}.png`) });
+  await page.locator('button.btn-gold-big').click();
+  await page.waitForTimeout(400);
+  const shot = async (name) => page.screenshot({ path: path.join(outDir, `${tag}-${name}.png`) });
+  const taken = new Set();
+  const once = async (name) => {
+    if (!taken.has(name)) {
+      taken.add(name);
+      await shot(name);
+    }
+  };
+  const state = () =>
+    page.evaluate(() => {
       const { useGame, legalMoves } = window.__bk;
-      const g = useGame.getState().game;
+      const s = useGame.getState();
+      const g = s.game;
       if (!g) return null;
-      const human = (g.phase === 'lead' || g.phase === 'follow' || g.phase === 'combo' || g.phase === 'blind' || g.phase === 'redeal') && g.turn === 0 && g.active[0];
+      const human = ['lead', 'follow', 'combo', 'blind', 'redeal'].includes(g.phase) && g.turn === 0 && g.active[0];
       return {
         phase: g.phase,
+        intro: s.intro,
         human,
         moves: human ? legalMoves(g) : [],
-        round: g.round,
-        trickPlays: g.trick ? g.trick.plays.length : 0,
+        selected: s.selected,
+        plays: g.trick ? g.trick.plays.length : 0,
         winnerTeam: g.winnerTeam,
         humanTeam: g.players[0].team,
         totals: g.teams.map((t) => t.penalty),
-        humanOut: !g.active[0],
+        hintSeen: JSON.parse(localStorage.getItem('burkozel.settings.v2') || '{}').hintSeen,
       };
     });
-    if (!info) break;
-    if (info.phase === 'gameOver') {
-      await page.waitForTimeout(500);
+
+  let humanMoves = 0;
+  let rounds = 0;
+  const t0 = Date.now();
+  for (let iter = 0; iter < 30000; iter++) {
+    const s = await state();
+    if (!s) break;
+    if (s.phase === 'gameOver') {
+      await page.waitForTimeout(800);
       await shot('game-over');
-      console.log(`GAME OVER after ${rounds} rounds, ${humanMoves} human moves, ${(Date.now() - t0) / 1000}s; winner team ${info.winnerTeam} (human team ${info.humanTeam}); penalties ${info.totals}`);
+      console.log(`GAME OVER: ${rounds} rounds, ${humanMoves} human moves, ${(Date.now() - t0) / 1000}s, winner team ${s.winnerTeam} (human ${s.humanTeam}), penalties ${s.totals}`);
       break;
     }
-    if (info.phase === 'roundEnd') {
+    // dialogs
+    const paper = page.locator('.paper');
+    if (!s.hintSeen && s.intro === 'done' && (await paper.count())) {
+      await page.waitForTimeout(500);
+      await once('hint');
+      await paper.click({ force: true, timeout: 3000 }).catch(() => {});
       await page.waitForTimeout(400);
-      rounds++;
-      if (rounds === 1) await shot('round-result');
-      const next = page.locator('button').filter({ hasText: /Keyingi raund|Следующий раунд|Next round|Kuzatish|Смотреть|Watch/ }).first();
-      await next.click();
-      await page.waitForTimeout(150);
       continue;
     }
-    if (info.human) {
-      const moves = info.moves;
+    if (s.intro === 'tap' && s.phase === 'blind') {
+      await page.locator('[role=dialog] button.btn-gold').first().click();
+      continue;
+    }
+    const tapPrompt = page.locator('button[aria-label="Ekranga teging…"], button[aria-label="Коснитесь экрана…"], button[aria-label="Tap the screen…"]');
+    if (await tapPrompt.count()) {
+      if (s.phase === 'roundEnd') {
+        rounds++;
+        await once('round-end');
+      } else await once('tap-to-start');
+      await tapPrompt.first().click();
+      await page.waitForTimeout(100);
+      continue;
+    }
+    if (s.phase === 'roundEnd') {
+      const watch = page.locator('button', { hasText: /Kuzatish|Смотреть|Watch/ });
+      if (await watch.count()) {
+        await once('you-out');
+        await watch.click();
+      }
+      await page.waitForTimeout(80);
+      continue;
+    }
+    if (s.intro === 'dealing') {
+      await page.waitForTimeout(60);
+      if (!taken.has('dealing')) await once('dealing');
+      continue;
+    }
+    if (s.human && s.intro === 'done') {
+      const moves = s.moves;
       let move;
-      if (info.phase === 'combo') move = moves.find((m) => m.declare);
-      else if (info.phase === 'blind' || info.phase === 'redeal') move = moves[0];
-      else if (info.phase === 'follow') move = moves.find((m) => m.type === 'beat') || moves.find((m) => m.type === 'discard');
+      if (s.phase === 'combo') move = moves.find((m) => m.declare);
+      else if (s.phase === 'redeal' || s.phase === 'blind') move = moves[0];
+      else if (s.phase === 'follow') move = moves.find((m) => m.type === 'beat') || moves.find((m) => m.type === 'discard');
       else move = moves[Math.floor(Math.random() * moves.length)];
 
-      if (move.type === 'combo') {
-        if (!shotsTaken.has('combo')) { await shot('combo-offer'); shotsTaken.add('combo'); }
-        await page.locator('button').filter({ hasText: /E'lon qilish|Объявить|Declare/ }).click();
-      } else if (move.type === 'lead' || move.type === 'beat' || move.type === 'discard') {
-        for (const c of move.cards) {
-          const el = page.locator(`[data-card="${c}"]`);
-          // wait until React has re-rendered the hand as interactive (a person can't tap faster than that)
-          for (let w = 0; w < 50 && (await el.isDisabled()); w++) await page.waitForTimeout(20);
-          for (let attempt = 0; attempt < 3; attempt++) {
-            const box = await el.boundingBox();
-            const px = box.x + Math.max(4, box.width * 0.12);
-            const py = box.y + box.height * 0.4;
-            if (attempt > 0) {
-              const hit = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); const b = e && e.closest('button'); return { tag: e && e.tagName, cls: e && String(e.className).slice(0, 80), card: b && b.getAttribute('data-card'), disabled: b && b.disabled }; }, [px, py]);
-              console.log('retry click', c, JSON.stringify(box), JSON.stringify(hit));
-            }
-            await el.click({ position: { x: Math.max(4, box.width * 0.12), y: box.height * 0.4 }, force: true });
-            await page.waitForTimeout(40);
-            const sel = await page.evaluate((card) => window.__bk.useGame.getState().selected.includes(card), c);
-            if (sel) break;
-          }
-        }
-        const label = { lead: /^(Yurish|Ходить|Lead)$/, beat: /^(Urish|Бить|Beat)$/, discard: /^(Tashlash|Сбросить|Discard)$/ }[move.type];
-        if (!shotsTaken.has(`sel-${move.type}`) && humanMoves > 1) { await shot(`selected-${move.type}`); shotsTaken.add(`sel-${move.type}`); }
-        const btn = page.locator('button').filter({ hasText: label });
-        if (await btn.isDisabled()) {
-          const dbg = await page.evaluate(() => { const s = window.__bk.useGame.getState(); return { selected: s.selected, hand: s.game.hands[0], phase: s.game.phase, turn: s.game.turn, trick: s.game.trick }; });
-          console.log('BUTTON DISABLED', JSON.stringify({ move, dbg }));
-          for (const ms of [0, 500, 2000]) {
-            await page.waitForTimeout(ms);
-            const overlays = await page.evaluate(() => [...document.querySelectorAll('.fixed.inset-0')].map((e) => ({ cls: String(e.className).slice(0, 40), op: getComputedStyle(e).opacity, txt: e.textContent.slice(0, 40) })));
-            console.log('overlays after', ms, JSON.stringify(overlays));
-          }
-          await shot('debug-disabled');
-          throw new Error('button disabled');
-        }
-        await btn.click();
+      if (move.type === 'redeal') {
+        await page.locator('[role=dialog] button.btn-gold').first().click();
+      } else if (move.type === 'combo') {
+        await once('combo-offer');
+        await page.locator('button[aria-label="table"]').click();
       } else {
-        await page.locator('button').filter({ hasText: /^(Yo'q|Нет|No)$/ }).first().click();
+        const want = move.cards;
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const sel = (await state()).selected;
+          const missing = want.filter((c) => !sel.includes(c));
+          const extraSel = sel.filter((c) => !want.includes(c));
+          const c = missing[0] ?? extraSel[0];
+          if (c === undefined) break;
+          const el = page.locator(`[data-card="${c}"]`);
+          const box = await el.boundingBox();
+          await el.click({ position: { x: Math.max(4, box.width * 0.15), y: box.height * 0.3 }, force: true });
+          await page.waitForTimeout(40);
+        }
+        if (humanMoves === 2) await once(`selected-${move.type}`);
+        await page.locator('button[aria-label="table"]').click();
       }
       humanMoves++;
       await page.waitForTimeout(120);
-      if (humanMoves === 3) await shot('mid-trick');
+      if (humanMoves === 4) await once('mid-trick');
       continue;
     }
-    if (info.trickPlays >= 3 && !shotsTaken.has('full-trick') && info.phase === 'trickEnd') {
-      await shot('full-trick');
-      shotsTaken.add('full-trick');
+    if (s.phase === 'trickEnd') {
+      if (s.plays >= 3) await once('full-trick');
+      if (extra.collect === 'tap' && s.intro === 'done') {
+        await page.waitForTimeout(150);
+        await page.locator('button[aria-label="table"]').click({ timeout: 3000 }).catch(() => {});
+        continue;
+      }
     }
-    await page.waitForTimeout(60);
+    await page.waitForTimeout(50);
   }
-  console.log('errors:', errors.length ? errors.slice(0, 10) : 'none');
+  console.log('errors:', errors.length ? errors.slice(0, 8) : 'none');
   await browser.close();
 })();

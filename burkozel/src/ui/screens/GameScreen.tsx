@@ -1,241 +1,125 @@
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
-import { useMemo } from 'react';
+import { useRef } from 'react';
 import { currentActor } from '../../engine/game';
-import type { TKey } from '../../i18n';
 import { useT } from '../../i18n';
-import { useGame } from '../../store/gameStore';
+import { comboKindForHuman, useGame } from '../../store/gameStore';
 import { useSettings } from '../../store/settings';
-import { Button } from '../components/Modal';
-import { Hand } from '../components/Hand';
 import { Icon } from '../components/Icon';
-import { DeckPile, NamePlate, OpponentFan, OpponentSeat } from '../components/Seats';
+import { SquareButton } from '../components/Modal';
 import { SuitIcon } from '../components/SuitIcon';
-import { TrickArea } from '../components/TrickArea';
-import { HUMAN, displayHand, humanActions, isHumanTurn, playableCards } from '../handLogic';
-import { seatName } from '../names';
+import { DealOverlay, ComboBanner, GameOverLayer, PenaltyFloats, RoundEndLayer, TapToContinue } from '../game/Overlays';
+import { BlindDialog, ExitDialog, HintDialog, RedealDialog } from '../game/Dialogs';
+import { DeckView } from '../game/DeckView';
+import { Hand } from '../game/Hand';
+import { InfoPanel } from '../game/InfoPanel';
+import { HUMAN, dealerSeat, isHumanTurn } from '../game/logic';
+import { PenaltyNumber, SeatView, TrickPile } from '../game/SeatView';
+import { TrickView } from '../game/TrickView';
+import { type Pt, useTableLayout } from '../layout';
+import { NOISE_BG, TABLES } from '../theme';
 import { useGameDriver } from '../useGameDriver';
-import { seatPosition, useLayout, type SeatPos } from '../useLayout';
-import { ExitDialog, GameOverDialog, PromptDialogs, RoundResultDialog } from './Dialogs';
-
-export const TABLE_BG: Record<string, string> = {
-  green: 'radial-gradient(ellipse at 50% 45%, #1f7a55 0%, #135c3f 45%, #0a3a28 100%)',
-  blue: 'radial-gradient(ellipse at 50% 45%, #2a5f9e 0%, #1b416f 50%, #0e2443 100%)',
-  burgundy: 'radial-gradient(ellipse at 50% 45%, #8e2a3a 0%, #651b28 50%, #3a0d16 100%)',
-  graphite: 'radial-gradient(ellipse at 50% 45%, #4a5058 0%, #30343a 50%, #191b1f 100%)',
-};
-
-const TOP_BAR = 42;
 
 export function GameScreen() {
   useGameDriver();
   const t = useT();
-  const L = useLayout();
-  const game = useGame((s) => s.game);
-  const selected = useGame((s) => s.selected);
-  const toasts = useGame((s) => s.toasts);
-  const { toggleSelect, play, setExitDialog } = useGame.getState();
-  const settings = useSettings();
+  const g = useGame((s) => s.game);
+  const intro = useGame((s) => s.intro);
+  const tableId = useGame((s) => s.tableId);
+  const toast = useGame((s) => s.toast);
+  const tapTable = useGame((s) => s.tapTable);
+  const finishDeal = useGame((s) => s.finishDeal);
+  const setExitDialog = useGame((s) => s.setExitDialog);
+  const sound = useSettings((s) => s.sound);
+  const setSetting = useSettings((s) => s.set);
+  const collect = useSettings((s) => s.collect);
+  const L = useTableLayout(g?.numSeats ?? 4);
+  const lastPile = useRef<Pt | null>(null);
+  if (!g) return null;
 
-  const hand = useMemo(() => (game ? displayHand(game, settings.sort) : []), [game, settings.sort]);
-  if (!game) return null;
-
-  const actor = currentActor(game);
-  const humanTurn = isHumanTurn(game);
-  const actions = humanActions(game, selected);
-  const playable = playableCards(game, selected);
-  const spectating = !game.active[HUMAN];
-  // During the combo window, show the scheduled leader as "thinking" (never reveal who holds a combo).
+  const actor = currentActor(g);
   const thinkingSeat =
-    game.phase === 'combo' ? game.comboLeader : game.phase === 'redeal' ? game.roundStarter : actor !== null && actor !== HUMAN ? actor : -1;
-
-  // status line + card + lift for a selected card + fan arc + bottom padding
-  const handArea = Math.round(L.handCard * 1.68 + 34);
-  const trickTop = TOP_BAR + Math.max(L.oppCard * 1.4, 40) + 6;
-  const trickHeight = Math.max(80, L.h - trickTop - handArea + 4);
-  // Vertical spread of the trick groups (see TrickArea): the table cards must fit in trickHeight.
-  const activeCount = game.active.filter(Boolean).length;
-  const spread = activeCount === 2 ? 0.34 : 0.4;
-  const tableCard = Math.max(34, Math.min(L.tableCard, Math.floor(trickHeight / (1.4 * (1 + 2 * spread)))));
-
-  const opponents = game.players.map((_, i) => i).filter((i) => i !== HUMAN);
-  const lang = settings.lang;
-
-  const statusText = (() => {
-    if (spectating) return t('youEliminated');
-    if (game.phase === 'trickEnd') return settings.collect === 'tap' ? t('tapToCollect') : '';
-    if (humanTurn) {
-      if (game.blind[HUMAN]) return game.phase === 'lead' ? t('blindLead') : t('blindFollow', { n: actions.need });
-      return game.phase === 'lead' ? t('yourTurnLead', { n: actions.need }) : t('yourTurnFollow', { n: actions.need });
-    }
-    if (thinkingSeat > 0) return t('thinking', { name: seatName(thinkingSeat, lang) });
-    return '';
-  })();
-
-  const doLead = () => play({ type: 'lead', player: HUMAN, cards: selected });
-  const doBeat = () => play({ type: 'beat', player: HUMAN, cards: selected });
-  const doDiscard = () => play({ type: 'discard', player: HUMAN, cards: selected });
-  const doBlind = () => play({ type: 'blindPlay', player: HUMAN, cards: selected });
-
-  const seatStyle = (pos: SeatPos): React.CSSProperties => {
-    switch (pos) {
-      case 'top':
-        return { top: TOP_BAR + 4, left: '50%', transform: 'translateX(-50%)' };
-      case 'topLeft':
-        return { top: TOP_BAR + 4, left: '27%', transform: 'translateX(-50%)' };
-      case 'topRight':
-        return { top: TOP_BAR + 4, left: '73%', transform: 'translateX(-50%)' };
-      case 'left':
-        return { top: trickTop + trickHeight * 0.38, left: 'max(10px, env(safe-area-inset-left))', transform: 'translateY(-50%)' };
-      case 'right':
-        return { top: trickTop + trickHeight * 0.38, right: 'max(10px, env(safe-area-inset-right))', transform: 'translateY(-50%)' };
-      default:
-        return {};
-    }
-  };
+    g.phase === 'combo' ? g.comboLeader : g.phase === 'redeal' ? g.roundStarter : actor !== null && actor !== HUMAN ? actor : -1;
+  const dealing = intro !== 'done';
+  const dealer = dealerSeat(g);
+  const deckAt = L.seats[dealer]?.deck ?? L.seats[0].deck;
+  if (g.trick && g.trick.winner >= 0) lastPile.current = L.seats[g.trick.winner]?.pile ?? L.humanPile;
+  const combo = comboKindForHuman(g);
+  const canTapTable = isHumanTurn(g) || !!combo || (g.phase === 'trickEnd' && collect === 'tap');
+  const humanTeam = g.players[HUMAN].team;
 
   return (
-    <div className="fixed inset-0 select-none overflow-hidden text-white" style={{ background: TABLE_BG[settings.tableColor] }}>
-      <div className="felt-texture pointer-events-none absolute inset-0" />
+    <div className="fixed inset-0 overflow-hidden" style={{ background: TABLES[tableId] }}>
+      <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: NOISE_BG }} />
+      <div className="absolute inset-y-0 select-none" style={{ left: L.left, width: L.w }}>
+        <LayoutGroup>
+          {/* top buttons */}
+          <div className="absolute z-40 flex w-full justify-between px-2.5" style={{ top: L.top + 6 }}>
+            <SquareButton label={t('sound')} onClick={() => setSetting('sound', !sound)}>
+              <Icon name={sound ? 'soundOn' : 'soundOff'} size={22} />
+            </SquareButton>
+            <SquareButton label={t('menu')} onClick={() => setExitDialog(true)}>
+              <Icon name="gear" size={22} />
+            </SquareButton>
+          </div>
 
-      {/* Top bar */}
-      <div className="safe-x absolute inset-x-0 top-0 z-30 flex items-center gap-2 px-2" style={{ height: TOP_BAR }}>
-        <button type="button" className="grid h-9 w-9 place-items-center rounded-full bg-black/30 hover:bg-black/45" onClick={() => setExitDialog(true)} aria-label={t('menu')}>
-          <Icon name="menu" />
-        </button>
-        <div className="rounded-full bg-black/30 px-3 py-1 text-sm font-semibold">{t('round', { n: game.round })}</div>
-        <div className="flex items-center gap-1 rounded-full bg-black/30 px-3 py-1 text-sm">
-          <span className="text-white/80">{t('trump')}</span>
-          <span className="grid h-6 w-6 place-items-center rounded-full bg-white">
-            <SuitIcon suit={game.trump} size={16} />
-          </span>
-        </div>
-        {game.multiplier > 1 && <div className="rounded-full bg-amber-400 px-2 py-0.5 text-sm font-bold text-black">×{game.multiplier}</div>}
-        <div className="flex-1" />
-        <button
-          type="button"
-          className="grid h-9 w-9 place-items-center rounded-full bg-black/30 hover:bg-black/45"
-          onClick={() => settings.set('sound', !settings.sound)}
-          aria-label={t('sound')}
-        >
-          <Icon name={settings.sound ? 'soundOn' : 'soundOff'} />
-        </button>
-      </div>
-
-      <LayoutGroup>
-        {/* Opponents */}
-        {opponents.map((seat) => {
-          const pos = seatPosition(seat, game.numSeats);
-          const side = pos === 'left' || pos === 'right';
-          return (
-            <div key={seat} className="absolute z-20" style={seatStyle(pos)}>
-              {side ? (
-                <OpponentSeat state={game} seat={seat} cardWidth={L.oppCard} thinking={thinkingSeat === seat} />
-              ) : (
-                <div className="flex items-center gap-2">
-                  <OpponentFan count={game.hands[seat].length} width={L.oppCard} />
-                  <NamePlate state={game} seat={seat} thinking={thinkingSeat === seat} />
-                </div>
-              )}
-            </div>
-          );
-        })}
-
-        {/* Deck + trump */}
-        <div className="safe-left absolute z-10" style={{ top: TOP_BAR + 6, left: 12 }}>
-          {game.numSeats === 4 || game.numSeats === 3 ? (
-            <div style={{ marginTop: game.numSeats === 4 ? 0 : L.oppCard * 1.4 + 6 }}>
-              <DeckPile state={game} cardWidth={Math.round(tableCard * 0.78)} />
-            </div>
-          ) : (
-            <DeckPile state={game} cardWidth={Math.round(tableCard * 0.78)} />
+          {g.players.map((_, seat) =>
+            seat === HUMAN ? null : <SeatView key={seat} g={g} L={L} seat={seat} thinking={thinkingSeat === seat && !dealing} hideCards={dealing} />,
           )}
-        </div>
 
-        {/* Trick */}
-        <div className="absolute inset-x-0 z-10" style={{ top: trickTop, height: trickHeight }}>
-          <TrickArea state={game} cardWidth={tableCard} width={L.w} height={trickHeight} spread={spread} />
-        </div>
+          <DeckView g={g} at={deckAt} w={Math.round(L.oppCard * 1.15)} count={g.deck.length} showTrump={!dealing} />
 
-        {/* Bottom: human */}
-        <div className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 px-2 pb-2" style={{ height: handArea }}>
-          <div className="safe-left flex w-[150px] shrink-0 flex-col items-start gap-1 pb-2">
-            <NamePlate state={game} seat={HUMAN} thinking={false} />
+          {/* the middle of the table is the "play" button */}
+          <button
+            type="button"
+            aria-label="table"
+            className="absolute z-[45] rounded-3xl"
+            style={{ left: L.trick.x, top: L.trick.y, width: L.trick.w, height: L.trick.h, cursor: canTapTable ? 'pointer' : 'default' }}
+            onClick={tapTable}
+          />
+          <TrickView g={g} L={L} winnerPile={lastPile.current} />
+
+          <PenaltyNumber value={g.teams[humanTeam].penalty} x={L.humanPenalty.x} y={L.humanPenalty.y} size={Math.round(L.avatar * 0.6)} />
+          {!g.active[HUMAN] && <div className="table-writing absolute left-1/2 -translate-x-1/2 text-[15px]" style={{ top: L.humanPenalty.y + 14 }}>{t('out')}</div>}
+          <InfoPanel g={g} L={L} thinkingSeat={dealing ? -1 : thinkingSeat} />
+          <Hand g={g} L={L} hidden={dealing} comboSelected={!!combo} />
+
+          {/* bottom row: trump suit and the human's taken tricks */}
+          <div
+            className="absolute z-30 grid place-items-center rounded-full border-2 border-[#d9c24a] bg-white shadow-lg"
+            style={{ left: L.trumpIcon.x - 21, top: L.trumpIcon.y - 21, width: 42, height: 42 }}
+            title={t('rowHideTrump')}
+          >
+            <SuitIcon suit={g.trump} size={26} />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col items-center">
-            <div className="mb-0.5 h-5 truncate text-center text-[13px] font-medium text-amber-100 drop-shadow">{statusText}</div>
-            <Hand
-              cards={hand}
-              selected={selected}
-              playable={playable}
-              highlight={settings.highlight}
-              interactive={humanTurn}
-              blind={game.blind[HUMAN]}
-              cardWidth={L.handCard}
-              maxWidth={Math.max(L.handCard * 2, L.w - 340)}
-              onToggle={toggleSelect}
-            />
-          </div>
-          <div className="safe-right flex w-[150px] shrink-0 flex-col items-stretch justify-end gap-1.5 pb-2">
-            {actions.comboOffer ? (
-              <>
-                <div className="rounded-lg bg-black/40 px-2 py-1 text-center text-xs text-amber-200">
-                  {t('comboOffer', { combo: t(`combo_${actions.comboOffer}` as TKey) })}
-                </div>
-                <Button onClick={() => play({ type: 'combo', player: HUMAN, declare: true })}>{t('actionCombo')}</Button>
-                <Button variant="secondary" onClick={() => play({ type: 'combo', player: HUMAN, declare: false })}>
-                  {t('actionPass')}
-                </Button>
-              </>
-            ) : game.blind[HUMAN] && humanTurn ? (
-              <Button onClick={doBlind} disabled={!actions.canBlindPlay}>
-                {t('actionPlay')}
-              </Button>
-            ) : game.phase === 'lead' && humanTurn ? (
-              <Button onClick={doLead} disabled={!actions.canLead}>
-                {t('actionLead')}
-              </Button>
-            ) : game.phase === 'follow' && humanTurn ? (
-              <>
-                <Button onClick={doBeat} disabled={!actions.canBeat}>
-                  {t('actionBeat')}
-                </Button>
-                <Button variant="secondary" onClick={doDiscard} disabled={!actions.canDiscard}>
-                  {t('actionDiscard')}
-                </Button>
-              </>
-            ) : null}
-          </div>
-        </div>
-      </LayoutGroup>
+          <TrickPile count={g.tricksWon[HUMAN]} x={L.humanPile.x} y={L.humanPile.y} w={Math.round(L.oppCard * 0.9)} />
+        </LayoutGroup>
 
-      {/* Tap to collect */}
-      {game.phase === 'trickEnd' && settings.collect === 'tap' && !spectating && (
-        <button type="button" className="absolute inset-0 z-40 cursor-pointer" aria-label={t('tapToCollect')} onClick={() => play({ type: 'collect' })} />
-      )}
-
-      {/* Toasts */}
-      <div className="pointer-events-none absolute left-1/2 top-1 z-50 grid -translate-x-1/2 place-items-center [&>*]:[grid-area:1/1]">
+        <ComboBanner L={L} />
         <AnimatePresence>
-          {toasts.map((x) => (
+          {toast && (
             <motion.div
-              key={x.id}
-              initial={{ opacity: 0, y: -10, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -6 }}
-              className={[
-                'whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-semibold shadow-lg',
-                x.tone === 'combo' ? 'bg-amber-400 text-black' : x.tone === 'good' ? 'bg-emerald-500/90' : x.tone === 'bad' ? 'bg-rose-500/90' : 'bg-black/65',
-              ].join(' ')}
+              key={toast.id}
+              className="pointer-events-none absolute left-1/2 z-[95] -translate-x-1/2 whitespace-nowrap rounded-full bg-black/70 px-3 py-1 text-[13px] font-bold"
+              style={{ top: L.trick.y + L.trick.h - 28 }}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
             >
-              {x.text}
+              {toast.text}
             </motion.div>
-          ))}
+          )}
         </AnimatePresence>
+
+        <PenaltyFloats g={g} L={L} />
+        {intro === 'dealing' && <DealOverlay key={`${g.round}-${g.redeals}`} g={g} L={L} deckAt={deckAt} onDone={finishDeal} />}
+        {intro === 'tap' && g.phase !== 'blind' && <TapToContinue L={L} />}
+        {intro === 'done' && <RoundEndLayer g={g} L={L} />}
+        <GameOverLayer g={g} L={L} />
       </div>
 
-      <PromptDialogs />
-      <RoundResultDialog />
-      <GameOverDialog />
+      <BlindDialog g={g} />
+      <RedealDialog g={g} />
+      <HintDialog />
       <ExitDialog />
     </div>
   );

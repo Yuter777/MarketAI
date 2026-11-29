@@ -1,0 +1,262 @@
+import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { seatsFrom } from '../../engine/game';
+import type { GameState } from '../../engine/types';
+import { useT } from '../../i18n';
+import { useGame } from '../../store/gameStore';
+import { useSettings } from '../../store/settings';
+import { Avatar, avatarKind } from '../components/Avatar';
+import { CardBack, CardFace } from '../components/Card';
+import { GoldButton, Modal } from '../components/Modal';
+import type { Pt, TableLayout } from '../layout';
+import { teamName } from '../names';
+import { SPEED } from '../useGameDriver';
+import { HUMAN } from './logic';
+
+/** Cards fly from the deck to every player (80 ms apart), then the trump card turns over. */
+export function DealOverlay({ g, L, deckAt, onDone }: { g: GameState; L: TableLayout; deckAt: Pt; onDone: () => void }) {
+  const order = useMemo(() => seatsFrom(g, g.roundStarter), [g]);
+  const w = L.oppCard * 1.15;
+  const flights = useMemo(() => {
+    const out: { seat: number; i: number }[] = [];
+    for (let r = 0; r < 4; r++) for (const s of order) out.push({ seat: s, i: out.length });
+    return out;
+  }, [order]);
+  const step = 0.08 * SPEED;
+  const fly = 0.25 * SPEED;
+  const flipAt = flights.length * step + fly;
+  const done = useRef(false);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (!done.current) {
+        done.current = true;
+        onDone();
+      }
+    }, (flipAt + 0.55 * SPEED) * 1000);
+    return () => clearTimeout(t);
+  }, [flipAt, onDone]);
+  const target = (seat: number): Pt => {
+    if (seat === HUMAN) return { x: L.handZone.x + L.handZone.w / 2, y: L.handZone.y + L.handZone.h / 2 };
+    const c = L.seats[seat].cards;
+    return { x: Math.min(L.w - 24, Math.max(24, c.x)), y: c.y };
+  };
+  return (
+    <div className="pointer-events-none absolute inset-0 z-[70]">
+      {flights.map(({ seat, i }) => {
+        const to = target(seat);
+        return (
+          <motion.div
+            key={i}
+            className="absolute"
+            style={{ left: deckAt.x - w / 2, top: deckAt.y - w * 0.7 }}
+            initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }}
+            animate={{ x: to.x - deckAt.x, y: to.y - deckAt.y, opacity: [1, 1, 0], rotate: 180 }}
+            transition={{ delay: i * step, duration: fly, ease: 'easeOut', opacity: { delay: i * step, duration: fly, times: [0, 0.85, 1] } }}
+          >
+            <CardBack width={w} />
+          </motion.div>
+        );
+      })}
+      {/* trump card turning over */}
+      <motion.div
+        className="absolute"
+        style={{ left: deckAt.x - w / 2, top: deckAt.y - w * 0.7, perspective: 600 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: flipAt - 0.05 }}
+      >
+        <motion.div
+          style={{ transformStyle: 'preserve-3d', position: 'relative', width: w, height: w * 1.4 }}
+          initial={{ rotateY: 0, rotate: 0 }}
+          animate={{ rotateY: g.settings.hideTrump ? 0 : 180, rotate: 90 }}
+          transition={{ delay: flipAt, duration: 0.4 * SPEED }}
+        >
+          <div style={{ backfaceVisibility: 'hidden', position: 'absolute', inset: 0 }}>
+            <CardBack width={w} />
+          </div>
+          <div style={{ backfaceVisibility: 'hidden', position: 'absolute', inset: 0, transform: 'rotateY(180deg)' }}>
+            <CardFace card={g.trumpCard} width={w} />
+          </div>
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}
+
+/** Big faded writing in the middle of the table that waits for a tap. */
+export function TapToContinue({ L }: { L: TableLayout }) {
+  const t = useT();
+  const tapScreen = useGame((s) => s.tapScreen);
+  return (
+    <button type="button" className="absolute inset-0 z-[80] cursor-pointer" onClick={tapScreen} aria-label={t('tapToStart')}>
+      <motion.span
+        className="table-writing absolute left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[26px]"
+        style={{ top: L.trick.y + L.trick.h / 2 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: [0.55, 1, 0.55] }}
+        transition={{ duration: 2, repeat: Infinity }}
+      >
+        {t('tapToStart')}
+      </motion.span>
+    </button>
+  );
+}
+
+/** "+4", "+6" rising from each player's penalty number at the end of a round. */
+export function PenaltyFloats({ g, L }: { g: GameState; L: TableLayout }) {
+  const t = useT();
+  const r = g.roundResult;
+  if (!r || (g.phase !== 'roundEnd' && g.phase !== 'gameOver')) return null;
+  const floats: { seat: number; n: number }[] = [];
+  for (const team of r.activeTeams) {
+    if (r.penalties[team] <= 0) continue;
+    for (const m of g.teams[team].members) floats.push({ seat: m, n: r.penalties[team] });
+  }
+  return (
+    <div className="pointer-events-none absolute inset-0 z-[65]">
+      {floats.map(({ seat, n }) => {
+        const p = L.seats[seat]?.penalty ?? L.humanPenalty;
+        return (
+          <motion.div
+            key={`${r.round}-${seat}`}
+            className="table-writing absolute text-[34px]"
+            style={{ left: p.x + L.avatar * 0.32, top: p.y - 34, color: 'rgba(255,255,255,0.85)' }}
+            initial={{ opacity: 0, scale: 0.5, y: 30 }}
+            animate={{ opacity: [0, 1, 1, 0], scale: [0.5, 1.2, 1, 1], y: [30, 0, -10, -24] }}
+            transition={{ duration: 1.2, times: [0, 0.3, 0.7, 1] }}
+          >
+            +{n}
+          </motion.div>
+        );
+      })}
+      {r.egg && (
+        <motion.div
+          className="table-writing absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[28px] text-amber-200"
+          style={{ top: L.trick.y + 10 }}
+          initial={{ opacity: 0, scale: 0.6 }}
+          animate={{ opacity: 1, scale: 1 }}
+        >
+          {t('egg', { n: g.nextMultiplier })}
+        </motion.div>
+      )}
+    </div>
+  );
+}
+
+/** Round end: floats first, then "tap the screen" (or the "you are out" choice). */
+export function RoundEndLayer({ g, L }: { g: GameState; L: TableLayout }) {
+  const t = useT();
+  const [ready, setReady] = useState(false);
+  const play = useGame((s) => s.play);
+  const newGame = useGame((s) => s.newGame);
+  const leave = useGame((s) => s.leaveToMenu);
+  const round = g.roundResult?.round;
+  useEffect(() => {
+    setReady(false);
+    const tm = setTimeout(() => setReady(true), 1700 * SPEED);
+    return () => clearTimeout(tm);
+  }, [round]);
+  if (g.phase !== 'roundEnd' || !g.active[HUMAN]) return null;
+  const humanOut = g.teams[g.players[HUMAN].team].out;
+  if (!ready) return null;
+  if (humanOut) {
+    return (
+      <Modal open>
+        <div className="mb-4 text-center text-xl font-black">{t('youOut')}</div>
+        <div className="flex flex-wrap justify-center gap-2">
+          <GoldButton onClick={() => play({ type: 'nextRound' })}>{t('watch')}</GoldButton>
+          <GoldButton onClick={newGame}>{t('playAgain')}</GoldButton>
+          <button type="button" className="px-3 text-white/70 underline" onClick={leave}>
+            {t('menu')}
+          </button>
+        </div>
+      </Modal>
+    );
+  }
+  return <TapToContinue L={L} />;
+}
+
+const CONFETTI_COLORS = ['#f5e04a', '#7ed957', '#ff6b6b', '#5ec8ff', '#ffffff', '#ff9f43'];
+
+function Confetti({ w, h }: { w: number; h: number }) {
+  const bits = useMemo(
+    () =>
+      Array.from({ length: 70 }, (_, i) => ({
+        x: Math.random() * w,
+        delay: Math.random() * 1.5,
+        dur: 2.2 + Math.random() * 1.8,
+        rot: Math.random() * 720 - 360,
+        size: 6 + Math.random() * 6,
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+      })),
+    [w],
+  );
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {bits.map((b, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-sm"
+          style={{ left: b.x, top: -20, width: b.size, height: b.size * 0.5, background: b.color }}
+          initial={{ y: 0, rotate: 0 }}
+          animate={{ y: h + 40, rotate: b.rot }}
+          transition={{ delay: b.delay, duration: b.dur, repeat: Infinity, ease: 'linear' }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function GameOverLayer({ g, L }: { g: GameState; L: TableLayout }) {
+  const t = useT();
+  const lang = useSettings((s) => s.lang);
+  const newGame = useGame((s) => s.newGame);
+  const setScreen = useGame((s) => s.setScreen);
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (g.phase !== 'gameOver') return;
+    const tm = setTimeout(() => setShow(true), 1500 * SPEED);
+    return () => clearTimeout(tm);
+  }, [g.phase]);
+  if (g.phase !== 'gameOver' || !show) return null;
+  const won = g.winnerTeam === g.players[HUMAN].team;
+  const winnerSeat = g.winnerTeam >= 0 ? g.teams[g.winnerTeam].members[0] : HUMAN;
+  return (
+    <motion.div className="absolute inset-0 z-[150] grid place-items-center bg-black/55" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      {won && <Confetti w={L.w} h={L.h} />}
+      <div className="relative flex flex-col items-center gap-3 px-6 text-center">
+        <motion.div initial={{ scale: 0.4 }} animate={{ scale: [0.4, 1.25, 1.1] }} transition={{ duration: 0.9 }}>
+          <Avatar kind={avatarKind(winnerSeat)} size={Math.round(L.avatar * 1.8)} />
+        </motion.div>
+        <div className="text-[32px] font-black text-[#f5e04a] drop-shadow">{won ? t('youWon') : t('youLost')}</div>
+        {g.winnerTeam >= 0 && <div className="text-lg font-bold text-white/85">{t('winnerIs', { name: teamName(g, g.winnerTeam, lang) })}</div>}
+        <div className="mt-2 flex gap-3">
+          <GoldButton onClick={newGame}>{t('playAgain')}</GoldButton>
+          <GoldButton onClick={() => setScreen('home')}>{t('menu')}</GoldButton>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+/** Combination banner: big yellow word over the table. */
+export function ComboBanner({ L }: { L: TableLayout }) {
+  const banner = useGame((s) => s.banner);
+  return (
+    <AnimatePresence>
+      {banner && (
+        <motion.div
+          key={banner.id}
+          className="pointer-events-none absolute left-1/2 z-[90] -translate-x-1/2 whitespace-nowrap text-[44px] font-black text-[#f5e04a]"
+          style={{ top: L.trick.y + L.trick.h * 0.12, textShadow: '0 3px 0 #6b5a00, 0 6px 18px rgba(0,0,0,0.6)', WebkitTextStroke: '1.5px #4a3d00' }}
+          initial={{ scale: 0.2, opacity: 0 }}
+          animate={{ scale: [0.2, 1.25, 1], opacity: 1 }}
+          exit={{ opacity: 0, scale: 1.1 }}
+          transition={{ duration: 0.45 }}
+        >
+          {banner.text}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

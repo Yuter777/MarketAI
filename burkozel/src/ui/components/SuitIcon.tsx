@@ -15,8 +15,8 @@ export const SUIT_PATHS: Record<Suit, string> = {
 export const SUIT_COLOR: Record<Suit, string> = {
   0: '#1d1f24',
   1: '#1d1f24',
-  2: '#c8102e',
-  3: '#c8102e',
+  2: '#d6242b',
+  3: '#d6242b',
 };
 
 interface Props {

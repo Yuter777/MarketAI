@@ -1,13 +1,21 @@
 # Burkozyol (Буркозёл) — Android uchun karta o'yini
 
 Bura va Kozyol aralashmasi bo'lgan klassik MDH karta o'yini. Offlayn ishlaydi, kompyuterga (AI) qarshi o'ynaladi, reklama yo'q.
-Kartalar, ikonka, ovozlar va dizayn — hammasi original (SVG/CSS va WebAudio bilan chizilgan), boshqa o'yindan hech narsa olinmagan.
+Kartalar, avatarlar, ikonka, ovozlar va dizayn — hammasi original (SVG/CSS va WebAudio bilan chizilgan), boshqa o'yindan hech narsa
+olinmagan. Joylashuv va boshqaruv `BURKOZEL_QOSHIMCHA_2` talablariga ko'ra qilingan, lekin tashqi ko'rinish ataylab boshqa ilovaga
+o'xshatilmagan (Google Play "impersonation" qoidasi). Shrift: Nunito (SIL Open Font License), ilova ichiga joylangan.
 
 - 2, 3, 4 o'yinchi va 2×2 (juftlik juftlikka qarshi)
 - 3 ta AI darajasi: Oson, O'rta, Qiyin (Monte-Carlo, Web Worker'da)
 - 3 til: o'zbek, rus, ingliz (telefon tiliga qarab o'zi tanlanadi)
 - Kombinatsiyalar: Bura, Moskva, Molodka, 4 konca
 - Sozlamalar: kozirni yashirish, qorong'ida o'yin, qayta tarqatish va boshqalar
+- **Portret (vertikal) ekran**: stol, avatarlar, vzyatka ustunlari, info panel va pastda ramkali qo'l
+- Boshqaruv: kartani bosing (yurishda shu mastdagi kartalar birga tanlanadi), keyin **stol markazini** bosing.
+  Javobda tanlangan kartalar ura olsa — uradi, aks holda yopiq tashlanadi. Noto'g'ri harakatda karta titraydi.
+- Bosh ekran — stol ustidagi sozlamalar paneli (◀ qiymat ▶), "i" (ilova haqida, statistika), "?" (qoidalar)
+- AI "gapiradi" (20 ta ibora × 3 til), kombinatsiya banneri, tarqatish va kozir ochilish animatsiyasi,
+  raund oxirida "+N" jarima raqamlari, birinchi o'yinda qisqa ko'rsatma
 - O'yin avtomatik saqlanadi: ilova yopilsa ham keyin davom ettirish mumkin
 - Android "Orqaga" tugmasi: o'yinda "Chiqasizmi?" dialogi chiqadi
 
@@ -29,7 +37,8 @@ npm run typecheck
 ```
 
 Brauzerda avtomatik to'liq partiya (Playwright kerak): `npm run build && npx vite preview --port 4173`, keyin
-`node scripts/e2e-playthrough.cjs http://localhost:4173 ./shots 4 medium uz`.
+`node scripts/e2e-playthrough.cjs http://localhost:4173 ./shots 4 medium uz 360x800`
+(oxirgi argument — ekran o'lchami; 360×800, 393×852, 412×915, 768×1024 da sinalgan).
 
 ## APK yig'ish
 
@@ -75,7 +84,8 @@ GitHub'ga push qilinganda ham `.github/workflows/burkozel-android.yml` APK'ni yi
 4. Har yangi versiyada `android/app/build.gradle` ichida `versionCode` ni +1 qiling va `versionName` ni yangilang.
 
 Ilova ma'lumotlari: `applicationId uz.yuter.burkozel`, `versionName 1.0.0`, `minSdk 24`, `targetSdk 36`,
-`screenOrientation="sensorLandscape"`, hech qanday ruxsat (permission) so'ramaydi, internet ishlatmaydi.
+`screenOrientation="portrait"`, status bar shaffof (notch/safe-area hisobga olinadi), hech qanday ruxsat (permission)
+so'ramaydi, internet ishlatmaydi.
 Ikonka va splash `assets/src/*.svg` dan yaratiladi: `npm run assets`.
 
 ## O'yin qoidalari (qisqa)
@@ -112,6 +122,9 @@ Qoidalar o'yinchilar orasida farq qiladi. Quyidagilar men tanlagan variantlar (k
 16. 3–4 kishilik o'yinda siz chiqib ketsangiz, bu mag'lubiyat deb hisoblanadi. AI'lar o'yinni tugatishini kuzatishingiz yoki yangi o'yin boshlashingiz mumkin.
 17. 2×2: sheriklar qarama-qarshi o'tiradi, ochkolar va jarimalar juftlikka umumiy. Juftlik 12 ga yetsa, o'yin tugaydi.
 18. Chiqish chegarasi 12 jarima, o'zgarmaydi.
+19. Stolni bosib javob berishda: tanlangan kartalar ura olsa, ular albatta **uradi** (urishi mumkin bo'lgan kartani yopiq tashlab bo'lmaydi) — prompt'dagi boshqaruv shunday.
+20. Ko'rsatma oynasi ochiq turganda va raund boshida "Ekranga teging…" kutilganda o'yin to'xtab turadi.
+21. Kombinatsiya taklif qilinganda butun qo'l avtomatik tanlanadi: stolni bosish — e'lon qilish, "O'tkazish" — rad etish.
 
 ## Tuzilma
 
@@ -129,8 +142,10 @@ burkozel/
       ai/              # easy.ts, medium.ts, hard.ts, worker.ts
     store/             # Zustand: o'yin, sozlamalar, statistika, AI ishga tushirish
     ui/
-      components/      # Card (SVG), Hand, TrickArea, Seats, Modal, Icon
-      screens/         # Menu, Settings, Rules, Stats, Game, Dialogs (raund natijasi, o'yin oxiri)
+      components/      # Card (SVG kartalar va orqa tomonlar), Avatar, Modal/tugmalar, Icon
+      game/            # portret stol: Hand, TrickView, SeatView, InfoPanel, DeckView, Overlays, Dialogs
+      layout.ts        # ekran o'lchamiga qarab hamma joylashuvni hisoblaydi
+      screens/         # Home (sozlamalar paneli), Rules, Game
     i18n/              # uz, ru, en
   tests/               # Vitest
   android/             # Capacitor Android loyihasi
