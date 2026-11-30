@@ -71,7 +71,7 @@ export function DealOverlay({ g, L, onDone }: { g: GameState; L: TableLayout; on
         <motion.div
           style={{ transformStyle: 'preserve-3d', position: 'relative', width: w, height: w * 1.4 }}
           initial={{ rotateY: 0, rotate: 0 }}
-          animate={{ rotateY: g.settings.hideTrump ? 0 : 180, rotate: 90 }}
+          animate={{ rotateY: 180, rotate: 90 }}
           transition={{ delay: flipAt, duration: 0.4 * SPEED }}
         >
           <div style={{ backfaceVisibility: 'hidden', position: 'absolute', inset: 0 }}>

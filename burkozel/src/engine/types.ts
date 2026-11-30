@@ -26,7 +26,6 @@ export type ComboKind = 'bura' | 'moskva' | 'molodka' | 'fourEnds';
 export interface RuleSettings {
   mode: Mode;
   /** Trump suit is shown, but the bottom trump card itself stays face down. */
-  hideTrump: boolean;
   /** Human players may choose to play the round blind (втёмную). */
   blindPlay: boolean;
   combos: ComboMode;

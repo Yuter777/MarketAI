@@ -30,7 +30,6 @@ export class IllegalMoveError extends Error {
 
 export const DEFAULT_RULES: RuleSettings = {
   mode: '4',
-  hideTrump: false,
   blindPlay: false,
   combos: 'always',
   fourEnds: false,

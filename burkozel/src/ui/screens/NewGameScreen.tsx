@@ -42,17 +42,15 @@ const MODE_ICONS: Record<string, ReactNode> = {
   fourEnds: <path d="M4 6h7v12H4zM13 6h7v12h-7zM7 10v4M16 10v4" />,
   redeal: <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />,
   blindPlay: <path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A9.8 9.8 0 0 1 12 5c5 0 9 5 9 7a11 11 0 0 1-2.6 3.4M6.2 6.2C4 7.6 3 10 3 12c0 2 4 7 9 7a9.6 9.6 0 0 0 4.3-1" />,
-  hideTrump: <path d="M6 3h12v18H6zM10 9a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.6M12 16v.5" />,
 };
 
-type ModeKey = 'trumpChange' | 'buraWinsRound' | 'fourEnds' | 'redeal' | 'blindPlay' | 'hideTrump';
+type ModeKey = 'trumpChange' | 'buraWinsRound' | 'fourEnds' | 'redeal' | 'blindPlay';
 const MODES: { key: ModeKey; label: TKey }[] = [
   { key: 'trumpChange', label: 'modeTrumpChange' },
   { key: 'buraWinsRound', label: 'modeBuraWins' },
   { key: 'fourEnds', label: 'modeFourEnds' },
   { key: 'redeal', label: 'modeRedeal' },
   { key: 'blindPlay', label: 'modeBlind' },
-  { key: 'hideTrump', label: 'modeHideTrump' },
 ];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

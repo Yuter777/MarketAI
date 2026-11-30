@@ -29,7 +29,7 @@ export function DeckView({ g, L, dealing }: { g: GameState; L: TableLayout; deal
       )}
       {trumpUnder && (
         <motion.div className="absolute" style={{ left: x + w * 0.55 - w / 2, top: y - h / 2, rotate: 90 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-          {g.settings.hideTrump ? <CardBack width={w} /> : <CardFace card={g.trumpCard} width={w} />}
+          <CardFace card={g.trumpCard} width={w} />
         </motion.div>
       )}
       {count > 1 &&

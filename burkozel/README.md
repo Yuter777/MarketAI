@@ -9,7 +9,7 @@ Ovozlar (WebAudio sintezi) va qolgan dizayn original; tashqi ko'rinish boshqa il
 
 - **Bosh menyu**: profil (avatar, daraja, tangalar), **O'YNASH**, **ONLINE — tez kunda**, Profil / Missiyalar / Sozlamalar / Qoidalar
 - **O'yin yaratish** (durak uslubida): o'yinchilar 2 / 3 / 4 / 2×2, raqiblar Oson / O'rta / Qiyin, tezlik ▶ / ▶▶,
-  rejim plitkalari: **Kozir almashadi**, Bura — g'alaba, 4 konca, Qayta tarqatish, Qorong'ida, Kozir yopiq
+  rejim plitkalari: **Kozir almashadi**, Bura — g'alaba, 4 konca, Qayta tarqatish, Qorong'ida
 - **Profil**: ism, 24 ta avatar (8 tasi ochiq, qolganlari darajaga qarab ochiladi), daraja va tajriba (XP), tangalar,
   **missiyalar** (bosqichma-bosqich: o'yin/raund yutish, Bura, kombinatsiya, vzyatka, qiyin raqib, 2×2, 80+ ochko) va sovg'alar,
   har yangi darajada +50 tanga
@@ -162,13 +162,12 @@ Qoidalar o'yinchilar orasida farq qiladi. Quyidagilar men tanlagan variantlar (k
 12. Qorong'ida o'yin: faqat inson tanlaydi (AI hech qachon tanlamaydi). Qorong'ida faqat 1 karta bilan yuriladi. Javobda tanlangan kartalar urolsa — uradi, urolmasa — tashlanadi. Bunday o'yinchi kombinatsiya e'lon qilmaydi va qayta tarqatish so'ramaydi. Yutqazsa jarimasi ×2, yutsa raqiblariga ×2.
 13. Qayta tarqatish: tarqatilgan 4 kartasi jami 0 ochko bo'lgan o'yinchi so'rashi mumkin; bir raundda ko'pi bilan 3 marta. O'rta va Qiyin AI har doim so'raydi.
 14. Yopiq tashlangan kartalarni hech kim ko'rmaydi (vzyatkani olgan ham). AI ularni bilmaydi.
-15. "Kozirni yashirish" yoqilgan bo'lsa, kozir kartani faqat uni olgan o'yinchi ko'radi.
-16. 3–4 kishilik o'yinda siz chiqib ketsangiz, bu mag'lubiyat deb hisoblanadi. AI'lar o'yinni tugatishini kuzatishingiz yoki yangi o'yin boshlashingiz mumkin.
-17. 2×2: sheriklar qarama-qarshi o'tiradi, ochkolar va jarimalar juftlikka umumiy. Juftlik 12 ga yetsa, o'yin tugaydi.
-18. Chiqish chegarasi 12 jarima, o'zgarmaydi.
-19. Stolni bosib javob berishda: tanlangan kartalar ura olsa, ular albatta **uradi** (urishi mumkin bo'lgan kartani yopiq tashlab bo'lmaydi) — prompt'dagi boshqaruv shunday.
-20. Ko'rsatma oynasi ochiq turganda va raund boshida "Ekranga teging…" kutilganda o'yin to'xtab turadi.
-21. Kombinatsiya taklif qilinganda butun qo'l avtomatik tanlanadi: stolni bosish — e'lon qilish, "O'tkazish" — rad etish.
+15. 3–4 kishilik o'yinda siz chiqib ketsangiz, bu mag'lubiyat deb hisoblanadi. AI'lar o'yinni tugatishini kuzatishingiz yoki yangi o'yin boshlashingiz mumkin.
+16. 2×2: sheriklar qarama-qarshi o'tiradi, ochkolar va jarimalar juftlikka umumiy. Juftlik 12 ga yetsa, o'yin tugaydi.
+17. Chiqish chegarasi 12 jarima, o'zgarmaydi.
+18. Stolni bosib javob berishda: tanlangan kartalar ura olsa, ular albatta **uradi** (urishi mumkin bo'lgan kartani yopiq tashlab bo'lmaydi) — prompt'dagi boshqaruv shunday.
+19. Ko'rsatma oynasi ochiq turganda va raund boshida "Ekranga teging…" kutilganda o'yin to'xtab turadi.
+20. Kombinatsiya taklif qilinganda butun qo'l avtomatik tanlanadi: stolni bosish — e'lon qilish, "O'tkazish" — rad etish.
    Qo'ldagi hamma karta kozir bo'lsa (Bura) va butun qo'l yurilishi mumkin yoki javobda butun qo'l talab qilinsa, ular ham avtomatik tanlanadi.
 
 ## Tuzilma

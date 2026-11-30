@@ -70,14 +70,6 @@ describe('AI', () => {
     expect(unknownCards(revealed, 0)).not.toContain(g.finalCard);
   });
 
-  it('determinize with hidden trump puts some trump at the bottom', () => {
-    const g = createGame({ settings: rules({ mode: '2', hideTrump: true }), seed: 12, humans: [false, false] });
-    for (let i = 0; i < 20; i++) {
-      const d = determinize(g, 0, makeRng(i));
-      expect(Math.floor(d.deck[d.deck.length - 2] / 9)).toBe(g.trump);
-    }
-  });
-
   it('medium beats a cheap lead with a cheap card instead of a trump', () => {
     const s = position({ hands: ['9H 6C 7C 8C', 'KH 6S 7D 8D'], trumpCard: '7S', allAi: true });
     const g = applyMove(s, { type: 'lead', player: 0, cards: cs('9H') });

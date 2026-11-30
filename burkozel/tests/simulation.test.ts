@@ -62,8 +62,8 @@ describe('full-game simulation', () => {
     { mode: '2', extra: {} },
     { mode: '3', extra: { combos: 'first', fourEnds: true } },
     { mode: '2x2', extra: { combos: 'always', buraWinsRound: true, redeal: true } },
-    { mode: '4', extra: { combos: 'off', hideTrump: true } },
-    { mode: '2', extra: { combos: 'always', fourEnds: true, buraWinsRound: true, redeal: true, hideTrump: true } },
+    { mode: '4', extra: { combos: 'off' } },
+    { mode: '2', extra: { combos: 'always', fourEnds: true, buraWinsRound: true, redeal: true } },
   ];
   for (const v of variants) {
     it(`mode ${v.mode} ${JSON.stringify(v.extra)}: 150 easy/medium games finish cleanly`, () => {
@@ -78,7 +78,7 @@ describe('full-game simulation', () => {
   it('hard AI (tiny budget) plays complete games legally', () => {
     const stats: SimStats = { games: 0, rounds: 0, winners: [] };
     for (let seed = 1; seed <= 6; seed++) {
-      playGame(rules({ mode: '3', combos: 'always', hideTrump: seed % 2 === 0 }), seed, ['hard', 'medium', 'easy'], stats);
+      playGame(rules({ mode: '3', combos: 'always' }), seed, ['hard', 'medium', 'easy'], stats);
     }
     expect(stats.games).toBe(6);
   });
