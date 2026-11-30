@@ -39,15 +39,13 @@ function Segments<T extends string>({ value, options, onChange }: { value: T; op
 const MODE_ICONS: Record<string, ReactNode> = {
   trumpChange: <path d="M7 7h10l-3-3M17 17H7l3 3M17 7v4M7 17v-4" />,
   buraWinsRound: <path d="M4 18h16l-2-10-4 4-2-6-2 6-4-4z" />,
-  fourEnds: <path d="M4 6h7v12H4zM13 6h7v12h-7zM7 10v4M16 10v4" />,
   redeal: <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />,
 };
 
-type ModeKey = 'trumpChange' | 'buraWinsRound' | 'fourEnds' | 'redeal';
+type ModeKey = 'trumpChange' | 'buraWinsRound' | 'redeal';
 const MODES: { key: ModeKey; label: TKey }[] = [
   { key: 'trumpChange', label: 'modeTrumpChange' },
   { key: 'buraWinsRound', label: 'modeBuraWins' },
-  { key: 'fourEnds', label: 'modeFourEnds' },
   { key: 'redeal', label: 'modeRedeal' },
 ];
 

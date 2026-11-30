@@ -21,13 +21,11 @@ export type AiLevel = 'easy' | 'medium' | 'hard';
 /** off — no combos; first — only before the first trick of a round; always — before every trick */
 export type ComboMode = 'off' | 'first' | 'always';
 
-export type ComboKind = 'bura' | 'moskva' | 'molodka' | 'fourEnds';
+export type ComboKind = 'bura';
 
 export interface RuleSettings {
   mode: Mode;
   combos: ComboMode;
-  /** "4 konca" (four tens/aces) counts as a combo. */
-  fourEnds: boolean;
   /** Special combo: leading Bura and taking the trick wins the round at once. */
   buraWinsRound: boolean;
   /** A player whose dealt 4 cards are worth 0 points may ask for a redeal. */

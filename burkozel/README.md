@@ -9,7 +9,7 @@ Ovozlar (WebAudio sintezi) va qolgan dizayn original; tashqi ko'rinish boshqa il
 
 - **Bosh menyu**: profil (avatar, daraja, tangalar), **O'YNASH**, **ONLINE — tez kunda**, Profil / Missiyalar / Sozlamalar / Qoidalar
 - **O'yin yaratish** (durak uslubida): o'yinchilar 2 / 3 / 4 / 2×2, raqiblar Oson / O'rta / Qiyin, tezlik ▶ / ▶▶,
-  rejim plitkalari: **Kozir almashadi**, Bura — g'alaba, 4 konca, Qayta tarqatish
+  rejim plitkalari: **Kozir almashadi**, Bura — g'alaba, Qayta tarqatish
 - **Profil**: ism, 24 ta avatar (8 tasi ochiq, qolganlari darajaga qarab ochiladi), daraja va tajriba (XP), tangalar,
   **missiyalar** (bosqichma-bosqich: o'yin/raund yutish, Bura, kombinatsiya, vzyatka, qiyin raqib, 2×2, 80+ ochko) va sovg'alar,
   har yangi darajada +50 tanga
@@ -17,7 +17,7 @@ Ovozlar (WebAudio sintezi) va qolgan dizayn original; tashqi ko'rinish boshqa il
   missiyalar, statistika va tugallanmagan o'yin davom etadi (sozlash quyida)
 - **Kozir almashishi** (rejim, standart yoqilgan): kozir karta ostida yana bitta yopiq karta yotadi; u eng oxirida olinadi,
   ochiladi va uning guli yangi kozir bo'ladi ("KOZIR ALMASHDI" banneri, karta koloda joyida ochiq turadi)
-- Kombinatsiyalar doim yoqilgan: Bura, Moskva, Molodka (+ 4 konca rejimi). **Bura chiqsa 4 karta o'zi tanlanadi**
+- Yagona kombinatsiya — **Bura** (qo'ldagi 4 kartaning hammasi kozir), doim yoqilgan. **Bura chiqsa 4 karta o'zi tanlanadi**
 - Boshqaruv: kartani bosing (yurishda shu guldagi kartalar **birga** tanlanadi), keyin kartani **stolga sudrang** yoki stol
   markazini bosing. Javobda **ura oladigan kartalar ko'tarilib, orqasida yengil yorug'** bo'ladi. O'yin o'zi variant taklif qilmaydi
 - Qo'l doim chapdan saralangan, bir xil gullilar bir qatorda (gullar orasida bo'shliq)
@@ -92,7 +92,7 @@ GitHub'ga push qilinganda ham `.github/workflows/burkozel-android.yml` APK'ni yi
    ```
 4. Har yangi versiyada `android/app/build.gradle` ichida `versionCode` ni +1 qiling va `versionName` ni yangilang.
 
-Ilova ma'lumotlari: `applicationId uz.yuter.bura`, `versionCode 3`, `versionName 1.0.2`, `minSdk 24`, `targetSdk 36`,
+Ilova ma'lumotlari: `applicationId uz.yuter.bura`, `versionCode 4`, `versionName 1.0.3`, `minSdk 24`, `targetSdk 36`,
 `screenOrientation="portrait"`, status bar shaffof (notch/safe-area hisobga olinadi), hech qanday ruxsat (permission)
 so'ramaydi, internet ishlatmaydi.
 Ikonka va splash `assets/src/*.svg` dan yaratiladi: `npm run assets`.
@@ -100,7 +100,7 @@ Ikonka va splash `assets/src/*.svg` dan yaratiladi: `npm run assets`.
 ### Play Market'ga yuklash (qisqa)
 
 1. Play Console → **Create app** → nomi "Bura", til, "Game", "Free".
-2. **Release → Production (yoki Internal testing) → Create release** → `Bura-1.0.2-release.aab` ni yuklang. Play App Signing'ni yoqing.
+2. **Release → Production (yoki Internal testing) → Create release** → `Bura-1.0.3-release.aab` ni yuklang. Play App Signing'ni yoqing.
 3. Store listing: qisqa/to'liq tavsif, ikonka 512×512 (`assets/icon-only.png` dan), skrinshotlar (telefon, portret).
 4. **App content**: Privacy policy URL (oddiy sahifa yetarli: ilova shaxsiy ma'lumot yig'maydi; bulutga saqlash Google Play Games
    orqali), Ads: yo'q, Target audience, Data safety (ilova o'zi ma'lumot yig'maydi; Play Games saqlamalari Google tomonidan).
@@ -132,7 +132,7 @@ saqlanadi; boshqa telefonda ulanganda yangiroq nusxa yuklanadi.
   3–4 kishida stol ustidagi eng kuchli to'plamni urish kerak. Oxirgi urgan vzyatkani oladi, hech kim urmasa — yuruvchi.
 - Vzyatkadan keyin, uni olgandan boshlab, hamma qo'lini 4 tagacha to'ldiradi.
 - Keyingi raundni oldingi raundning oxirgi vzyatkasini olgan o'yinchi boshlaydi.
-- Kombinatsiyalar (navbatdan tashqari 4 kartani birga yurish): Bura (4 kozir) > Moskva (3 tuz, biri kozir) > Molodka (bir oddiy mastdan 4 karta) > 4 konca.
+- **Bura** — qo'ldagi 4 kartaning hammasi kozir: egasi navbatdan tashqari 4 kartani birga yuradi. Boshqa kombinatsiya yo'q (3–4 ta tuz ham Bura emas).
 - Raund oxirida jarima o'yinchilar soniga qarab (jami 120 ochko):
 
   | O'yinchilar | 0 jarima | 2 | 4 | 6 |
@@ -153,8 +153,8 @@ Qoidalar o'yinchilar orasida farq qiladi. Quyidagilar men tanlagan variantlar (k
 3. To'ldirish: kolodada hammaga yetarli karta bo'lsa, vzyatkani olgandan boshlab har kim navbat bilan 4 tagacha oladi. Yetmasa — bittadan aylanib tarqatiladi. Kozir karta eng oxirgisi.
 4. Bir yurishda eng ko'pi bilan o'yinchilardagi eng kam karta sonicha karta yurish mumkin (amalda qo'llar doim teng bo'ladi).
 5. Kombinatsiya faqat hamma o'yinchida 4 tadan karta bo'lganda e'lon qilinadi; butun qo'l (4 karta) ochiq yuriladi va oddiy qoida bilan uriladi (har bir karta alohida).
-6. Moskva: 3 ta tuz, ulardan biri kozir tuz (4 ta tuz ham Moskva hisoblanadi). "4 konca" — 4 ta 10 yoki tuz, sozlamada yoqiladi (standart holatda o'chiq).
-7. Kombinatsiyalar ustuvorligi: Bura > Moskva > Molodka > 4 konca. Teng bo'lsa — navbatda birinchi turgan oladi.
+6. Faqat Bura bor (foydalanuvchi qoidasi): Moskva, Molodka va "4 konca" yo'q.
+7. Ikki o'yinchida bir vaqtda Bura bo'lsa, navbatda birinchi turgan yuradi.
 8. Maxsus "Bura raundni yutadi": Bura bilan yurib vzyatkani olgan raundni yutadi. Qolganlar shu paytgacha to'plagan ochkolariga qarab jarima oladi.
 9. Jarima jadvali (2/3/4 o'yinchi) foydalanuvchi aytgani bo'yicha; "tuxum" (keyingi raund ×2) qoidasi yo'q — 60:60 da ikkalasi ham 0 oladi.
 10. Chegaraga yetgan har bir o'yinchi raund g'olibi hisoblanadi (statistika va kubok uchun).
@@ -167,7 +167,7 @@ Qoidalar o'yinchilar orasida farq qiladi. Quyidagilar men tanlagan variantlar (k
 17. Stolni bosib javob berishda: tanlangan kartalar ura olsa, ular albatta **uradi** (urishi mumkin bo'lgan kartani yopiq tashlab bo'lmaydi) — prompt'dagi boshqaruv shunday.
 18. Ko'rsatma oynasi ochiq turganda va raund boshida "Ekranga teging…" kutilganda o'yin to'xtab turadi.
 19. Kombinatsiya taklif qilinganda butun qo'l avtomatik tanlanadi: stolni bosish — e'lon qilish, "O'tkazish" — rad etish.
-   Qo'ldagi hamma karta kozir bo'lsa (Bura) va butun qo'l yurilishi mumkin yoki javobda butun qo'l talab qilinsa, ular ham avtomatik tanlanadi.
+   Yurishda qo'ldagi hamma karta kozir bo'lsa — hammasi tanlanadi. Javobda butun qo'l talab qilinsa (masalan, Buraga 4 karta bilan javob) — qaysi gul bo'lishidan qat'i nazar, hamma karta o'zi tanlanadi.
 
 ## Tuzilma
 
@@ -178,7 +178,7 @@ burkozel/
       types.ts         # Card, Suit, Rank, GameState, Move, RuleSettings
       deck.ts          # 36 talik koloda, seed bilan aralashtirish (mulberry32)
       rules.ts         # urish (to'liq perebor bilan juftlash), yurish to'g'riligi
-      combos.ts        # Bura, Moskva, Molodka, 4 konca, ustuvorlik
+      combos.ts        # Bura (4 kozir)
       scoring.ts       # raund ochkolari va jarima ballari
       game.ts          # holat mashinasi: applyMove(state, move) -> state (sof)
       view.ts          # o'yinchi nimani biladi + Monte-Carlo uchun determinizatsiya

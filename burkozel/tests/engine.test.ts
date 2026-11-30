@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { COMBO_PRIORITY, detectCombo, strongestDeclaration } from '../src/engine/combos';
+import { detectCombo, strongestDeclaration } from '../src/engine/combos';
 import { DECK_SIZE, createDeck, makeRng, shuffle, sumPoints } from '../src/engine/deck';
 import {
   IllegalMoveError,
   applyMove,
+  comboCandidates,
   createGame,
   currentActor,
   isLegal,
@@ -294,42 +295,40 @@ describe('refilling from the deck', () => {
 
 describe('combinations', () => {
   const T = HEARTS;
-  const on = { combos: 'always' as const, fourEnds: true };
-  it('detects each combination', () => {
+  const on = { combos: 'always' as const };
+  it('only four trumps is a Bura — nothing else counts', () => {
     expect(detectCombo(cs('6H 9H KH AH'), T, on)).toBe('bura');
-    expect(detectCombo(cs('AH AS AC 7D'), T, on)).toBe('moskva');
-    expect(detectCombo(cs('AS AC AD 7D'), T, on)).toBe(null); // no trump ace → not Moskva
-    expect(detectCombo(cs('6S 9S KS AS'), T, on)).toBe('molodka');
-    expect(detectCombo(cs('10S 10C AD 10D'), T, on)).toBe('fourEnds');
-    expect(detectCombo(cs('10S 10C AD 10D'), T, { ...on, fourEnds: false })).toBe(null);
-    expect(detectCombo(cs('6H 9H KH AH'), T, { ...on, combos: 'off' })).toBe(null);
-    expect(detectCombo(cs('6S 9S KS'), T, on)).toBe(null);
+    expect(detectCombo(cs('AH AS AC 7H'), T, on)).toBe(null); // three aces + a trump seven: not a Bura
+    expect(detectCombo(cs('AH AS AC AD'), T, on)).toBe(null); // four aces: not a Bura
+    expect(detectCombo(cs('6S 9S KS AS'), T, on)).toBe(null); // four of a plain suit
+    expect(detectCombo(cs('10S 10C AD 10D'), T, on)).toBe(null); // tens and aces
+    expect(detectCombo(cs('6H 9H KH AH'), T, { combos: 'off' })).toBe(null);
+    expect(detectCombo(cs('6H 9H KH'), T, on)).toBe(null);
   });
 
-  it('priority: Bura > Moskva > Molodka > 4 konca', () => {
-    expect(COMBO_PRIORITY.bura).toBeGreaterThan(COMBO_PRIORITY.moskva);
-    expect(COMBO_PRIORITY.moskva).toBeGreaterThan(COMBO_PRIORITY.molodka);
-    expect(COMBO_PRIORITY.molodka).toBeGreaterThan(COMBO_PRIORITY.fourEnds);
-    // three aces incl. trump ace + a ten is both Moskva and 4 konca → Moskva
-    expect(detectCombo(cs('AH AS AC 10D'), T, on)).toBe('moskva');
+  it('three aces and a trump seven open no combination window', () => {
+    const s = position({ settings: { combos: 'always', redeal: false }, hands: ['AH AS AC 7H', 'KD 6D 7D 8C'], trumpCard: '6H', leader: 1 });
+    expect(comboCandidates(s, 1)).toEqual([]);
+  });
+
+  it('two Buras at once: the first in turn order wins', () => {
     const best = strongestDeclaration([
-      { player: 1, kind: 'molodka' as const },
+      { player: 1, kind: 'bura' as const },
       { player: 2, kind: 'bura' as const },
-      { player: 3, kind: 'moskva' as const },
     ]);
-    expect(best!.player).toBe(2);
+    expect(best!.player).toBe(1);
   });
 
-  it('a declared combination is led out of turn, four cards of mixed suits', () => {
+  it('a declared Bura is led out of turn, all four cards', () => {
     const s = position({
       settings: { combos: 'always' },
-      hands: ['9C 6C 7C 8D', 'KD 6D 7D 8C', 'AS AH AC 9D'],
-      trumpCard: '6H',
+      hands: ['9C 6C 7C 8D', 'KD 6D 7D 8C', '6H 9H KH AH'],
+      trumpCard: '7H',
       leader: 0,
     });
     const opened: GameState = { ...s, phase: 'combo', pending: [2], turn: 2, comboLeader: 0 };
     const g = applyMove(opened, { type: 'combo', player: 2, declare: true });
-    expect(g.events).toContainEqual({ type: 'combo', player: 2, kind: 'moskva' });
+    expect(g.events).toContainEqual({ type: 'combo', player: 2, kind: 'bura' });
     expect(g.phase).toBe('follow');
     expect(g.trick!.leader).toBe(2);
     expect(g.trick!.count).toBe(4);

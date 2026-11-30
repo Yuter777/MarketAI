@@ -54,4 +54,17 @@ describe('automatic card selection for the human', () => {
     const g = applyMove(s, { type: 'lead', player: 1, cards: cs('6D 7D') });
     expect(autoSelection(g)).toEqual([]);
   });
+
+  it('the opponent leads four (Bura) and the whole hand must answer → all four picked, any suits', () => {
+    const s = position({ settings: { combos: 'off' }, hands: ['7C JD 9H 9S', '6C KC QC 8C'], trumpCard: 'AC', leader: 1 });
+    const g = applyMove(s, { type: 'lead', player: 1, cards: cs('6C KC QC 8C') });
+    expect(g.turn).toBe(0);
+    expect(autoSelection(g).sort()).toEqual(cs('7C JD 9H 9S').sort());
+  });
+
+  it('late in the round: a two-card lead against a two-card hand → both picked', () => {
+    const s = position({ settings: { combos: 'off' }, hands: ['7C JD', '6S 7S'], trumpCard: 'AH', leader: 1 });
+    const g = applyMove(s, { type: 'lead', player: 1, cards: cs('6S 7S') });
+    expect(autoSelection(g).sort()).toEqual(cs('7C JD').sort());
+  });
 });

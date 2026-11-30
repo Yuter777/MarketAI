@@ -25,7 +25,6 @@ export interface AppSettings {
   speed: Speed;
   trumpChange: boolean;
   buraWinsRound: boolean;
-  fourEnds: boolean;
   redeal: boolean;
 }
 
@@ -51,16 +50,14 @@ export const DEFAULT_SETTINGS: AppSettings = {
   speed: 'normal',
   trumpChange: DEFAULT_RULES.trumpChange,
   buraWinsRound: DEFAULT_RULES.buraWinsRound,
-  fourEnds: DEFAULT_RULES.fourEnds,
   redeal: DEFAULT_RULES.redeal,
 };
 
-/** Combinations (Bura, Moskva, Molodka…) are always on — they are part of the game. */
+/** Bura (four trumps) is always on — it is part of the game. */
 export function rulesFrom(s: AppSettings): RuleSettings {
   return {
     mode: s.mode,
     combos: 'always',
-    fourEnds: s.fourEnds,
     buraWinsRound: s.buraWinsRound,
     redeal: s.redeal,
     trumpChange: s.trumpChange,
@@ -76,7 +73,7 @@ interface SettingsStore extends AppSettings {
 function sanitize(saved: Partial<AppSettings>): Partial<AppSettings> {
   const out = { ...saved } as Record<string, unknown>;
   if (out.cardBack !== 'blue' && out.cardBack !== 'red') delete out.cardBack;
-  for (const old of ['indexStyle', 'sort', 'highlight', 'combos', 'hideTrump', 'blindPlay']) delete out[old];
+  for (const old of ['indexStyle', 'sort', 'highlight', 'combos', 'hideTrump', 'blindPlay', 'fourEnds']) delete out[old];
   return out as Partial<AppSettings>;
 }
 

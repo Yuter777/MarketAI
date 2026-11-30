@@ -60,10 +60,10 @@ describe('full-game simulation', () => {
 
   const variants: { mode: Mode; extra: Partial<RuleSettings> }[] = [
     { mode: '2', extra: {} },
-    { mode: '3', extra: { combos: 'first', fourEnds: true } },
+    { mode: '3', extra: { combos: 'first' } },
     { mode: '2x2', extra: { combos: 'always', buraWinsRound: true, redeal: true } },
     { mode: '4', extra: { combos: 'off' } },
-    { mode: '2', extra: { combos: 'always', fourEnds: true, buraWinsRound: true, redeal: true } },
+    { mode: '2', extra: { combos: 'always', buraWinsRound: true, redeal: true } },
   ];
   for (const v of variants) {
     it(`mode ${v.mode} ${JSON.stringify(v.extra)}: 150 easy/medium games finish cleanly`, () => {

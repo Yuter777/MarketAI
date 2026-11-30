@@ -36,7 +36,6 @@ export const MISSIONS: MissionDef[] = [
   { id: 'wins', targets: [1, 3, 10, 25, 50, 100], coins: [50, 100, 200, 400, 800, 1500], xp: [40, 80, 150, 300, 500, 900] },
   { id: 'roundsWon', targets: [3, 10, 30, 100, 250], coins: [40, 80, 160, 400, 800], xp: [30, 60, 120, 300, 600] },
   { id: 'buras', targets: [1, 3, 10, 25], coins: [80, 150, 400, 900], xp: [60, 120, 300, 700] },
-  { id: 'combos', targets: [1, 5, 20, 50], coins: [40, 100, 250, 600], xp: [30, 80, 200, 450] },
   { id: 'tricks', targets: [20, 100, 300, 1000], coins: [40, 100, 250, 700], xp: [30, 80, 200, 500] },
   { id: 'winsHard', targets: [1, 5, 20], coins: [150, 400, 1000], xp: [100, 300, 800] },
   { id: 'wins2x2', targets: [1, 5, 20], coins: [80, 250, 700], xp: [60, 200, 500] },

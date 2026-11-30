@@ -36,7 +36,7 @@ const tag = `${mode}-${vw}x${vh}`;
         sessionStorage.setItem('init', '1');
       }
     },
-    [{ mode, aiLevel: ai, lang, collect: 'auto', combos: 'always', fourEnds: true, sound: false, ...extra }],
+    [{ mode, aiLevel: ai, lang, collect: 'auto', combos: 'always', sound: false, ...extra }],
   );
   await page.goto(`${base}/?e2e&fast`);
   await page.waitForTimeout(700);
