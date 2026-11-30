@@ -42,6 +42,8 @@ export interface TableLayout {
   info: Rect;
   humanPenalty: Pt;
   humanPile: Pt;
+  /** Card width of the human's own taken-tricks pile. */
+  humanPileW: number;
   /** Deck + trump card, fixed at the left edge (centre point and card width). */
   deck: Pt & { w: number };
   seats: Record<number, SeatGeom>;
@@ -153,7 +155,10 @@ export function computeLayout(winW: number, winH: number, numSeats: number, inse
   const deckH = deckW * 1.4;
   const deckY = Math.max(midY, trickBottom - deckH / 2 - 12);
   const deck = { x: Math.round(-deckW * 0.18), y: Math.round(deckY), w: deckW };
-  const humanPile: Pt = { x: w - pad - oppCard * 0.55, y: Math.round(midY + deckW * 0.2) };
+  // The human's own taken tricks lie in front of them: lower right, across from the deck,
+  // just above the info strip — clearly on the human's side, not by another player.
+  const humanPileW = Math.round(oppCard * 1.15);
+  const humanPile: Pt = { x: Math.round(w - pad - humanPileW * 1.3), y: Math.round(deckY + deckH * 0.08) };
 
   seats[0] = {
     pos: 'bottom',
@@ -165,7 +170,7 @@ export function computeLayout(winW: number, winH: number, numSeats: number, inse
     bubble: { x: w / 2, y: humanPenalty.y, side: 'right', maxW: w / 2 - pad },
   };
 
-  return { w, h, left, top, bottom, pad, handCard, handTop, oppCard, avatar, trick, info, humanPenalty, humanPile, deck, seats };
+  return { w, h, left, top, bottom, pad, handCard, handTop, oppCard, avatar, trick, info, humanPenalty, humanPile, humanPileW, deck, seats };
 }
 
 export interface TrickGrid {

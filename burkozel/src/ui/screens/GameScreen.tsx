@@ -80,7 +80,7 @@ export function GameScreen() {
           <Hand g={g} L={L} hidden={dealing} />
 
           {/* the human's taken tricks, right edge */}
-          <TrickPile count={g.tricksWon[HUMAN]} x={L.humanPile.x} y={L.humanPile.y} w={Math.round(L.oppCard * 0.9)} />
+          <TrickPile count={g.tricksWon[HUMAN]} x={L.humanPile.x} y={L.humanPile.y} w={L.humanPileW} />
         </>
 
         <ComboBanner L={L} />
