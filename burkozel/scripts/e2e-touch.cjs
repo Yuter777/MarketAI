@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('init')) {
       localStorage.clear();
-      localStorage.setItem('burkozel.settings.v2', JSON.stringify({ mode: '2', aiLevel: 'easy', lang: 'uz', collect: 'auto', sound: false, hintSeen: true, trumpChange: false, redeal: false, blindPlay: false }));
+      localStorage.setItem('burkozel.settings.v2', JSON.stringify({ mode: '2', aiLevel: 'easy', lang: 'uz', collect: 'auto', sound: false, hintSeen: true, trumpChange: false, redeal: false }));
       sessionStorage.setItem('init', '1');
     }
   });

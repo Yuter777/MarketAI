@@ -12,21 +12,20 @@ export function isHumanTurn(g: GameState): boolean {
 /** The human's hand, always sorted from the left: grouped by suit, trumps last, low to high. */
 export function handOrder(g: GameState): Card[] {
   const hand = g.hands[HUMAN];
-  if (g.blind[HUMAN]) return hand.slice();
   return sortHand(hand, g.trump, 'asc');
 }
 
 /** When answering: every card that is part of some set able to beat the table. */
 export function beatableCards(g: GameState): Set<Card> {
   const out = new Set<Card>();
-  if (!isHumanTurn(g) || g.blind[HUMAN] || g.phase !== 'follow') return out;
+  if (!isHumanTurn(g) || g.phase !== 'follow') return out;
   for (const set of followOptions(g, HUMAN).beats) set.forEach((c) => out.add(c));
   return out;
 }
 
 /** Cards worth highlighting: during a reply, only cards that are part of some beating set. */
 export function playableCards(g: GameState, selected: readonly Card[]): Set<Card> | null {
-  if (!isHumanTurn(g) || g.blind[HUMAN]) return null;
+  if (!isHumanTurn(g)) return null;
   if (g.phase === 'lead') {
     // Once a card is picked, only cards of the same suit can join it.
     if (selected.length === 0) return null;

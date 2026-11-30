@@ -17,7 +17,7 @@ const P = [
   ['shortRound', '2c1b18', 'edb98a', 'beardMedium', 'blazerAndSweater', '3c4f5c', 'default', 'defaultNatural', 'smile', null, 'aed6f1'], // 7 Rustam
   ['curvy', '724133', 'd08b5b', null, 'hoodie', 'ff5c5c', 'happy', 'default', 'smile', null, 'd1d4f9'],
   ['shortWaved', 'b58143', 'ffdbb4', null, 'shirtCrewNeck', '65c9ff', 'squint', 'upDownNatural', 'smile', null, 'c1f0d4'],
-  ['hijab', '2c1b18', 'edb98a', null, 'shirtScoopNeck', 'b1e2ff', 'happy', 'defaultNatural', 'smile', null, 'ffd5dc', '5199e4'],
+  ['bob', '724133', 'edb98a', null, 'shirtScoopNeck', 'b1e2ff', 'happy', 'defaultNatural', 'smile', null, 'ffd5dc'],
   ['sides', '4a312c', 'edb98a', 'beardLight', 'shirtVNeck', '929598', 'default', 'flatNatural', 'twinkle', 'round', 'ffdfbf'],
   ['miaWallace', '2c1b18', 'ffdbb4', null, 'blazerAndShirt', '262e33', 'default', 'raisedExcitedNatural', 'smile', null, 'b6e3f4'],
   ['winterHat02', '2c1b18', 'edb98a', null, 'hoodie', '25557c', 'happy', 'default', 'smile', null, 'aed6f1', 'ff5c5c'],

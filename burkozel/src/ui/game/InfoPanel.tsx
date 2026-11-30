@@ -28,7 +28,7 @@ export function InfoPanel({ g, L, thinkingSeat }: { g: GameState; L: TableLayout
   else if (thinkingSeat > 0) left = <span className="text-white/55">{t('thinking', { name: seatName(thinkingSeat, lang) })}</span>;
 
   let center: React.ReactNode = null;
-  if (selected.length > 0 && myTurn && !g.blind[HUMAN]) {
+  if (selected.length > 0 && myTurn) {
     center = <span className="text-[20px] font-black text-[#7ed957]">{sumPoints(selected)}</span>;
   } else if (comp.length > 0) {
     center = (

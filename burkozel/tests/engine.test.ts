@@ -369,8 +369,7 @@ describe('combinations', () => {
 });
 
 describe('penalties', () => {
-  const sr = (points: number[], blind: boolean[] = points.map(() => false)) =>
-    scoreRound({ points, activeTeams: points.map((_, i) => i), blindTeams: blind, multiplier: 1 });
+  const sr = (points: number[]) => scoreRound({ points, activeTeams: points.map((_, i) => i), multiplier: 1 });
 
   it('2 players: 60+ → 0, 40–59 → 2, 1–39 → 4, 0 → 6', () => {
     expect(penaltyFor(60, 2)).toBe(0);
@@ -415,23 +414,18 @@ describe('penalties', () => {
   });
 
   it('2×2 teams use the two-player table', () => {
-    const r = scoreRound({ points: [55, 65], activeTeams: [0, 1], blindTeams: [false, false], multiplier: 1 });
+    const r = scoreRound({ points: [55, 65], activeTeams: [0, 1], multiplier: 1 });
     expect(r.penalties).toEqual([2, 0]);
   });
 
   it('after someone drops out the table of the players left applies', () => {
     // 4-seat game with team 1 out: three teams left → 3-player table
-    const r = scoreRound({ points: [45, 0, 35, 40], activeTeams: [0, 2, 3], blindTeams: [false, false, false, false], multiplier: 1 });
+    const r = scoreRound({ points: [45, 0, 35, 40], activeTeams: [0, 2, 3], multiplier: 1 });
     expect(r.penalties).toEqual([0, 0, 2, 0]);
   });
 
-  it('blind play doubles penalties', () => {
-    expect(sr([100, 20], [false, true]).penalties[1]).toBe(8);
-    expect(sr([100, 20], [true, false]).penalties[1]).toBe(8);
-  });
-
   it('a Bura that ends the round wins it even with few points', () => {
-    const r = scoreRound({ points: [25, 60], activeTeams: [0, 1], blindTeams: [false, false], multiplier: 1, forcedWinner: 0 });
+    const r = scoreRound({ points: [25, 60], activeTeams: [0, 1], multiplier: 1, forcedWinner: 0 });
     expect(r.penalties).toEqual([0, 0]);
     expect(r.winners).toEqual([0, 1]);
   });
@@ -468,7 +462,7 @@ describe('penalties', () => {
 
 describe('who starts the next round', () => {
   const finish = (winnerTakesAll: boolean, penalties = [0, 0, 0]) => {
-    const base = position({ settings: { combos: 'off', blindPlay: false, redeal: false }, hands: ['6H', '7H', 'AH'], trumpCard: '6S', leader: 0 });
+    const base = position({ settings: { combos: 'off', redeal: false }, hands: ['6H', '7H', 'AH'], trumpCard: '6S', leader: 0 });
     const rest = cs('AS 10S KS QS JS 9S 8S 7S 6S 10H KH QH JH 9H 8H AD 10D KD QD JD 9D 8D 7D 6D AC 10C KC QC JC 9C 8C 7C 6C');
     const g0: GameState = {
       ...base,

@@ -41,16 +41,14 @@ const MODE_ICONS: Record<string, ReactNode> = {
   buraWinsRound: <path d="M4 18h16l-2-10-4 4-2-6-2 6-4-4z" />,
   fourEnds: <path d="M4 6h7v12H4zM13 6h7v12h-7zM7 10v4M16 10v4" />,
   redeal: <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />,
-  blindPlay: <path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A9.8 9.8 0 0 1 12 5c5 0 9 5 9 7a11 11 0 0 1-2.6 3.4M6.2 6.2C4 7.6 3 10 3 12c0 2 4 7 9 7a9.6 9.6 0 0 0 4.3-1" />,
 };
 
-type ModeKey = 'trumpChange' | 'buraWinsRound' | 'fourEnds' | 'redeal' | 'blindPlay';
+type ModeKey = 'trumpChange' | 'buraWinsRound' | 'fourEnds' | 'redeal';
 const MODES: { key: ModeKey; label: TKey }[] = [
   { key: 'trumpChange', label: 'modeTrumpChange' },
   { key: 'buraWinsRound', label: 'modeBuraWins' },
   { key: 'fourEnds', label: 'modeFourEnds' },
   { key: 'redeal', label: 'modeRedeal' },
-  { key: 'blindPlay', label: 'modeBlind' },
 ];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

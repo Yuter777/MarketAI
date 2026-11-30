@@ -1,4 +1,4 @@
-import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useRef } from 'react';
 import { currentActor } from '../../engine/game';
 import { useT } from '../../i18n';
@@ -6,7 +6,7 @@ import { comboKindForHuman, useGame } from '../../store/gameStore';
 import { useSettings } from '../../store/settings';
 import { Icon } from '../components/Icon';
 import { DealOverlay, ComboBanner, GameOverLayer, PenaltyFloats, RoundEndLayer, TapToContinue } from '../game/Overlays';
-import { BlindDialog, ExitDialog, HintDialog, RedealDialog } from '../game/Dialogs';
+import { ExitDialog, HintDialog, RedealDialog } from '../game/Dialogs';
 import { DeckView } from '../game/DeckView';
 import { Hand } from '../game/Hand';
 import { InfoPanel } from '../game/InfoPanel';
@@ -46,8 +46,8 @@ export function GameScreen() {
   return (
     <div className="fixed inset-0 overflow-hidden" style={{ background: TABLES[tableId] }}>
       <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: `${NOISE_BG}, ${CLOTH_BG}` }} />
-      <div className="absolute inset-y-0 select-none" style={{ left: L.left, width: L.w }}>
-        <LayoutGroup>
+      <div data-table-column className="absolute inset-y-0 select-none" style={{ left: L.left, width: L.w }}>
+        <>
           {/* top buttons */}
           <div className="absolute z-40 flex w-full justify-between px-2.5" style={{ top: L.top + 6 }}>
             <button type="button" className="btn-ghost" aria-label={t('sound')} onClick={() => setSetting('sound', !sound)}>
@@ -81,7 +81,7 @@ export function GameScreen() {
 
           {/* the human's taken tricks, right edge */}
           <TrickPile count={g.tricksWon[HUMAN]} x={L.humanPile.x} y={L.humanPile.y} w={Math.round(L.oppCard * 0.9)} />
-        </LayoutGroup>
+        </>
 
         <ComboBanner L={L} />
         <AnimatePresence>
@@ -101,12 +101,11 @@ export function GameScreen() {
 
         <PenaltyFloats g={g} L={L} />
         {intro === 'dealing' && <DealOverlay key={`${g.round}-${g.redeals}`} g={g} L={L} onDone={finishDeal} />}
-        {intro === 'tap' && g.phase !== 'blind' && <TapToContinue L={L} />}
+        {intro === 'tap' && <TapToContinue L={L} />}
         {intro === 'done' && <RoundEndLayer g={g} L={L} />}
         <GameOverLayer g={g} L={L} />
       </div>
 
-      <BlindDialog g={g} />
       <RedealDialog g={g} />
       <HintDialog />
       <ExitDialog />

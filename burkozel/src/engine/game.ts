@@ -30,7 +30,6 @@ export class IllegalMoveError extends Error {
 
 export const DEFAULT_RULES: RuleSettings = {
   mode: '4',
-  blindPlay: false,
   combos: 'always',
   fourEnds: false,
   buraWinsRound: false,
@@ -105,7 +104,6 @@ export function createGame(opts: NewGameOptions): GameState {
     pending: [],
     declared: [],
     comboLeader: starter,
-    blind: players.map(() => false),
     multiplier: 1,
     nextMultiplier: 1,
     redeals: 0,
@@ -147,7 +145,6 @@ function startRound(prev: GameState, starter: number, round: number, events: Gam
     round,
     roundStarter: starter,
     active,
-    blind: prev.players.map(() => false),
     multiplier: prev.nextMultiplier,
     redeals: 0,
     roundResult: null,
@@ -156,11 +153,7 @@ function startRound(prev: GameState, starter: number, round: number, events: Gam
   state = deal(state);
   state.events = [...state.events, { type: 'roundStart', round, trump: state.trump }];
 
-  if (state.settings.blindPlay) {
-    const humans = seatsFrom(state, starter).filter((s) => state.players[s].isHuman);
-    if (humans.length > 0) return { ...state, phase: 'blind', pending: humans, turn: humans[0] };
-  }
-  return afterBlind(state);
+  return afterDeal(state);
 }
 
 /** Shuffle and deal 4 cards each (one at a time from the starter), then turn the trump card under the deck. */
@@ -201,10 +194,10 @@ function deal(state: GameState): GameState {
   };
 }
 
-function afterBlind(state: GameState): GameState {
+function afterDeal(state: GameState): GameState {
   if (state.settings.redeal && state.redeals < MAX_REDEALS) {
     const eligible = seatsFrom(state, state.roundStarter).filter(
-      (s) => !state.blind[s] && sumPoints(state.hands[s]) === 0,
+      (s) => sumPoints(state.hands[s]) === 0,
     );
     if (eligible.length > 0) return { ...state, phase: 'redeal', pending: eligible, turn: eligible[0] };
   }
@@ -221,7 +214,6 @@ export function comboCandidates(state: GameState, leader: number): { player: num
   if (seats.some((s) => state.hands[s].length < HAND_SIZE)) return [];
   const out: { player: number; kind: ComboKind }[] = [];
   for (const s of seats) {
-    if (state.blind[s]) continue;
     const kind = detectCombo(state.hands[s], state.trump, state.settings);
     if (kind) out.push({ player: s, kind });
   }
@@ -252,7 +244,6 @@ function openTrick(state: GameState, leader: number): GameState {
 /** Seat expected to move, or null when the next move is a system move (collect / nextRound) or the game is over. */
 export function currentActor(state: GameState): number | null {
   switch (state.phase) {
-    case 'blind':
     case 'redeal':
     case 'combo':
     case 'lead':
@@ -312,11 +303,6 @@ export function legalMoves(state: GameState): Move[] {
   }
   if (p === null) return [];
   switch (state.phase) {
-    case 'blind':
-      return [
-        { type: 'blind', player: p, blind: false },
-        { type: 'blind', player: p, blind: true },
-      ];
     case 'redeal':
       return [
         { type: 'redeal', player: p, redeal: false },
@@ -328,12 +314,8 @@ export function legalMoves(state: GameState): Move[] {
         { type: 'combo', player: p, declare: false },
       ];
     case 'lead':
-      if (state.blind[p]) return state.hands[p].map((c) => ({ type: 'blindPlay', player: p, cards: [c] }));
       return leadOptions(state, p).map((cards) => ({ type: 'lead', player: p, cards }));
     case 'follow': {
-      if (state.blind[p]) {
-        return combinations(state.hands[p], state.trick!.count).map((cards) => ({ type: 'blindPlay', player: p, cards }));
-      }
       const { beats: b, discards: d } = followOptions(state, p);
       return [
         ...b.map((cards): Move => ({ type: 'beat', player: p, cards })),
@@ -383,8 +365,6 @@ function expectActor(state: GameState, player: number): void {
  */
 export function applyMove(state: GameState, move: Move): GameState {
   switch (move.type) {
-    case 'blind':
-      return onBlind(state, move.player, move.blind);
     case 'redeal':
       return onRedeal(state, move.player, move.redeal);
     case 'combo':
@@ -395,8 +375,6 @@ export function applyMove(state: GameState, move: Move): GameState {
       return onBeat(state, move.player, move.cards);
     case 'discard':
       return onDiscard(state, move.player, move.cards);
-    case 'blindPlay':
-      return onBlindPlay(state, move.player, move.cards);
     case 'collect':
       return onCollect(state);
     case 'nextRound':
@@ -406,25 +384,13 @@ export function applyMove(state: GameState, move: Move): GameState {
   }
 }
 
-function onBlind(state: GameState, player: number, blind: boolean): GameState {
-  if (state.phase !== 'blind') fail('Not deciding blind play now');
-  expectActor(state, player);
-  const b = state.blind.slice();
-  b[player] = blind;
-  const pending = state.pending.slice(1);
-  const events: GameEvent[] = blind ? [{ type: 'blind', player }] : [];
-  const next: GameState = { ...state, blind: b, pending, events };
-  if (pending.length > 0) return { ...next, turn: pending[0] };
-  return afterBlind(next);
-}
-
 function onRedeal(state: GameState, player: number, redeal: boolean): GameState {
   if (state.phase !== 'redeal') fail('Not deciding redeal now');
   expectActor(state, player);
   if (redeal) {
     let next: GameState = { ...state, redeals: state.redeals + 1, events: [{ type: 'redeal', player }] };
     next = deal(next);
-    next = afterBlind(next);
+    next = afterDeal(next);
     return { ...next, events: [{ type: 'redeal', player }] };
   }
   const pending = state.pending.slice(1);
@@ -483,7 +449,6 @@ function startTrick(state: GameState, leader: number, cards: Card[], combo: Comb
 function onLead(state: GameState, player: number, cards: Card[]): GameState {
   if (state.phase !== 'lead') fail('Not leading now');
   expectActor(state, player);
-  if (state.blind[player]) fail('Blind player must use blindPlay');
   if (cards.length < 1 || cards.length > maxLeadCount(state)) fail('Wrong number of cards');
   if (!holdsAll(state.hands[player], cards)) fail('Cards not in hand');
   if (!allSameSuit(cards)) fail('Lead cards must be of one suit');
@@ -500,7 +465,6 @@ function requireFollow(state: GameState, player: number, cards: Card[]): Trick {
 
 function onBeat(state: GameState, player: number, cards: Card[]): GameState {
   const trick = requireFollow(state, player, cards);
-  if (state.blind[player]) fail('Blind player must use blindPlay');
   const cover = findCover(bestPlay(trick).cards, cards, state.trump);
   if (!cover) fail('These cards do not beat the table');
   return addFollow(state, trick, { player, kind: 'beat', cards: cards.slice(), cover });
@@ -508,21 +472,6 @@ function onBeat(state: GameState, player: number, cards: Card[]): GameState {
 
 function onDiscard(state: GameState, player: number, cards: Card[]): GameState {
   const trick = requireFollow(state, player, cards);
-  if (state.blind[player]) fail('Blind player must use blindPlay');
-  return addFollow(state, trick, { player, kind: 'discard', cards: cards.slice() });
-}
-
-function onBlindPlay(state: GameState, player: number, cards: Card[]): GameState {
-  if (!state.blind[player]) fail('Not a blind player');
-  if (state.phase === 'lead') {
-    expectActor(state, player);
-    if (cards.length !== 1) fail('Blind lead is one card'); // TAXMIN: blind players lead a single card
-    if (!holdsAll(state.hands[player], cards)) fail('Cards not in hand');
-    return startTrick(state, player, cards.slice(), null);
-  }
-  const trick = requireFollow(state, player, cards);
-  const cover = findCover(bestPlay(trick).cards, cards, state.trump);
-  if (cover) return addFollow(state, trick, { player, kind: 'beat', cards: cards.slice(), cover });
   return addFollow(state, trick, { player, kind: 'discard', cards: cards.slice() });
 }
 
@@ -652,10 +601,8 @@ function onCollect(state: GameState): GameState {
 function endRound(state: GameState, buraWinner: number): GameState {
   const pts = teamPoints(state);
   const act = activeTeams(state);
-  const blindTeams = state.teams.map(() => false);
-  for (let s = 0; s < state.numSeats; s++) if (state.blind[s]) blindTeams[state.players[s].team] = true;
   const forcedWinner = buraWinner >= 0 ? state.players[buraWinner].team : undefined;
-  const out = scoreRound({ points: pts, activeTeams: act, blindTeams, multiplier: state.multiplier, forcedWinner });
+  const out = scoreRound({ points: pts, activeTeams: act, multiplier: state.multiplier, forcedWinner });
 
   const teams = state.teams.map((t, i) => ({ ...t, penalty: t.penalty + out.penalties[i] }));
   const eliminated: number[] = [];

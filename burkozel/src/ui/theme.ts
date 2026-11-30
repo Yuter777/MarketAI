@@ -14,12 +14,14 @@ export function resolveTable(choice: TableChoice, seed: number): TableId {
   return ((Math.abs(seed) % 4) + 1) as TableId;
 }
 
-/** Fine cloth noise as an inline SVG (feTurbulence) — no image files. */
-/** Cloth: fine noise plus a faint diagonal weave. */
+/** Cloth: a faint diagonal weave. */
 export const CLOTH_BG = [
   'repeating-linear-gradient(45deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 4px)',
   'repeating-linear-gradient(-45deg, rgba(0,0,0,0.035) 0 1px, transparent 1px 4px)',
 ].join(',');
 
-export const NOISE_BG =
-  "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='0.12'/></svg>\")";
+/**
+ * Fine cloth grain: a small pre-made PNG tile. (It used to be an inline SVG
+ * feTurbulence filter, which the browser re-renders on every repaint — slow on phones.)
+ */
+export const NOISE_BG = `url("${import.meta.env.BASE_URL}textures/noise.png")`;

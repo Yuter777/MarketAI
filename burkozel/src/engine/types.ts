@@ -25,9 +25,6 @@ export type ComboKind = 'bura' | 'moskva' | 'molodka' | 'fourEnds';
 
 export interface RuleSettings {
   mode: Mode;
-  /** Trump suit is shown, but the bottom trump card itself stays face down. */
-  /** Human players may choose to play the round blind (втёмную). */
-  blindPlay: boolean;
   combos: ComboMode;
   /** "4 konca" (four tens/aces) counts as a combo. */
   fourEnds: boolean;
@@ -78,7 +75,6 @@ export interface Trick {
 }
 
 export type Phase =
-  | 'blind' // humans decide whether to play the round blind
   | 'redeal' // players with a 0-point hand may ask for a redeal
   | 'combo' // players holding a combination may declare it (out of turn)
   | 'lead' // the leader plays 1..4 cards of one suit
@@ -107,7 +103,6 @@ export interface RoundResult {
 export type GameEvent =
   | { type: 'roundStart'; round: number; trump: Suit }
   | { type: 'redeal'; player: number }
-  | { type: 'blind'; player: number }
   | { type: 'combo'; player: number; kind: ComboKind }
   | { type: 'trickWon'; player: number; points: number }
   | { type: 'trumpDrawn'; player: number }
@@ -117,14 +112,11 @@ export type GameEvent =
   | { type: 'gameOver'; team: number };
 
 export type Move =
-  | { type: 'blind'; player: number; blind: boolean }
   | { type: 'redeal'; player: number; redeal: boolean }
   | { type: 'combo'; player: number; declare: boolean }
   | { type: 'lead'; player: number; cards: Card[] }
   | { type: 'beat'; player: number; cards: Card[] }
   | { type: 'discard'; player: number; cards: Card[] }
-  /** Blind player: lead one card, or beat if the chosen cards can, else discard them. */
-  | { type: 'blindPlay'; player: number; cards: Card[] }
   | { type: 'collect' }
   | { type: 'nextRound' };
 
@@ -161,14 +153,13 @@ export interface GameState {
   lastTrick: Trick | null;
   trickNo: number;
   phase: Phase;
-  /** Seat expected to act (meaningful in blind/redeal/combo/lead/follow). */
+  /** Seat expected to act (meaningful in redeal/combo/lead/follow). */
   turn: number;
-  /** Queue of seats still to answer in blind/redeal/combo phases. */
+  /** Queue of seats still to answer in redeal/combo phases. */
   pending: number[];
   declared: { player: number; kind: ComboKind }[];
   /** Leader the open combo window belongs to (who leads if nobody declares). */
   comboLeader: number;
-  blind: boolean[];
   multiplier: number;
   nextMultiplier: number;
   redeals: number;

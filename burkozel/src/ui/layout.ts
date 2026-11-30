@@ -196,26 +196,34 @@ export function trickGrid(L: TableLayout, count: number, depth: number): TrickGr
   return { card, perRow: useTwo ? Math.ceil(count / 2) : count, rows: useTwo ? 2 : 1, dx: card * kx, dy: card * ky };
 }
 
+let probe: HTMLDivElement | null = null;
+
 function readInsets(): { top: number; bottom: number } {
   // env() values are only readable through CSS; Capacitor also injects --safe-area-inset-* on older WebViews.
-  const probe = document.createElement('div');
-  probe.style.cssText =
-    'position:fixed;visibility:hidden;padding-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));padding-bottom:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))';
-  document.body.appendChild(probe);
+  // One hidden probe element is kept around (creating one every time dirtied the page's styles).
+  if (!probe) {
+    probe = document.createElement('div');
+    probe.style.cssText =
+      'position:fixed;visibility:hidden;pointer-events:none;padding-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));padding-bottom:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))';
+    document.body.appendChild(probe);
+  }
   const cs = getComputedStyle(probe);
-  const res = { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 };
-  probe.remove();
-  return res;
+  return { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 };
 }
 
 export function useTableLayout(numSeats: number): TableLayout {
   const calc = () => {
     const ins = readInsets();
-    return computeLayout(window.innerWidth, window.innerHeight, numSeats, ins.top, ins.bottom);
+    const key = `${numSeats}:${window.innerWidth}x${window.innerHeight}:${ins.top}:${ins.bottom}`;
+    return { key, L: computeLayout(window.innerWidth, window.innerHeight, numSeats, ins.top, ins.bottom) };
   };
-  const [L, setL] = useState(calc);
+  const [state, setState] = useState(calc);
   useEffect(() => {
-    const on = () => setL(calc());
+    // Only a real change of size or safe area re-renders the table.
+    const on = () => {
+      const next = calc();
+      setState((cur) => (cur.key === next.key ? cur : next));
+    };
     on();
     window.addEventListener('resize', on);
     window.addEventListener('orientationchange', on);
@@ -227,5 +235,5 @@ export function useTableLayout(numSeats: number): TableLayout {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [numSeats]);
-  return L;
+  return state.L;
 }

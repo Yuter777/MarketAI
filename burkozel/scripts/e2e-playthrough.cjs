@@ -61,7 +61,7 @@ const tag = `${mode}-${vw}x${vh}`;
       const s = useGame.getState();
       const g = s.game;
       if (!g) return null;
-      const human = ['lead', 'follow', 'combo', 'blind', 'redeal'].includes(g.phase) && g.turn === 0 && g.active[0];
+      const human = ['lead', 'follow', 'combo', 'redeal'].includes(g.phase) && g.turn === 0 && g.active[0];
       return {
         phase: g.phase,
         intro: s.intro,
@@ -106,10 +106,6 @@ const tag = `${mode}-${vw}x${vh}`;
       await page.waitForTimeout(400);
       continue;
     }
-    if (s.intro === 'tap' && s.phase === 'blind') {
-      await page.locator('[role=dialog] button.btn-gold').first().click();
-      continue;
-    }
     const tapPrompt = page.locator('button[aria-label="Ekranga teging…"], button[aria-label="Коснитесь экрана…"], button[aria-label="Tap the screen…"]');
     if (await tapPrompt.count()) {
       if (s.phase === 'roundEnd') {
@@ -138,7 +134,7 @@ const tag = `${mode}-${vw}x${vh}`;
       const moves = s.moves;
       let move;
       if (s.phase === 'combo') move = moves.find((m) => m.declare);
-      else if (s.phase === 'redeal' || s.phase === 'blind') move = moves[0];
+      else if (s.phase === 'redeal') move = moves[0];
       else if (s.phase === 'follow') move = moves.find((m) => m.type === 'beat') || moves.find((m) => m.type === 'discard');
       else move = moves[Math.floor(Math.random() * moves.length)];
       history.push({ phase: s.phase, hand: s.hand, selected: s.selected, move });

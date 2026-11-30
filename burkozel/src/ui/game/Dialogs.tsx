@@ -5,24 +5,6 @@ import { useSettings } from '../../store/settings';
 import { GoldButton, Modal } from '../components/Modal';
 import { HUMAN } from './logic';
 
-export function BlindDialog({ g }: { g: GameState }) {
-  const t = useT();
-  const play = useGame((s) => s.play);
-  const intro = useGame((s) => s.intro);
-  const open = g.phase === 'blind' && g.turn === HUMAN && intro === 'tap';
-  return (
-    <Modal open={open}>
-      <div className="mb-1 text-lg font-black text-[#f5e04a]">{t('rowBlind')}</div>
-      <p className="mb-1">{t('blindQuestion')}</p>
-      <p className="mb-4 text-sm text-white/70">{t('blindNote')}</p>
-      <div className="flex justify-end gap-2">
-        <GoldButton onClick={() => play({ type: 'blind', player: HUMAN, blind: false })}>{t('no')}</GoldButton>
-        <GoldButton onClick={() => play({ type: 'blind', player: HUMAN, blind: true })}>{t('yes')}</GoldButton>
-      </div>
-    </Modal>
-  );
-}
-
 export function RedealDialog({ g }: { g: GameState }) {
   const t = useT();
   const play = useGame((s) => s.play);

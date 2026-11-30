@@ -9,7 +9,7 @@ Ovozlar (WebAudio sintezi) va qolgan dizayn original; tashqi ko'rinish boshqa il
 
 - **Bosh menyu**: profil (avatar, daraja, tangalar), **O'YNASH**, **ONLINE — tez kunda**, Profil / Missiyalar / Sozlamalar / Qoidalar
 - **O'yin yaratish** (durak uslubida): o'yinchilar 2 / 3 / 4 / 2×2, raqiblar Oson / O'rta / Qiyin, tezlik ▶ / ▶▶,
-  rejim plitkalari: **Kozir almashadi**, Bura — g'alaba, 4 konca, Qayta tarqatish, Qorong'ida
+  rejim plitkalari: **Kozir almashadi**, Bura — g'alaba, 4 konca, Qayta tarqatish
 - **Profil**: ism, 24 ta avatar (8 tasi ochiq, qolganlari darajaga qarab ochiladi), daraja va tajriba (XP), tangalar,
   **missiyalar** (bosqichma-bosqich: o'yin/raund yutish, Bura, kombinatsiya, vzyatka, qiyin raqib, 2×2, 80+ ochko) va sovg'alar,
   har yangi darajada +50 tanga
@@ -92,7 +92,7 @@ GitHub'ga push qilinganda ham `.github/workflows/burkozel-android.yml` APK'ni yi
    ```
 4. Har yangi versiyada `android/app/build.gradle` ichida `versionCode` ni +1 qiling va `versionName` ni yangilang.
 
-Ilova ma'lumotlari: `applicationId uz.yuter.bura`, `versionCode 2`, `versionName 1.0.1`, `minSdk 24`, `targetSdk 36`,
+Ilova ma'lumotlari: `applicationId uz.yuter.bura`, `versionCode 3`, `versionName 1.0.2`, `minSdk 24`, `targetSdk 36`,
 `screenOrientation="portrait"`, status bar shaffof (notch/safe-area hisobga olinadi), hech qanday ruxsat (permission)
 so'ramaydi, internet ishlatmaydi.
 Ikonka va splash `assets/src/*.svg` dan yaratiladi: `npm run assets`.
@@ -100,7 +100,7 @@ Ikonka va splash `assets/src/*.svg` dan yaratiladi: `npm run assets`.
 ### Play Market'ga yuklash (qisqa)
 
 1. Play Console → **Create app** → nomi "Bura", til, "Game", "Free".
-2. **Release → Production (yoki Internal testing) → Create release** → `Bura-1.0.1-release.aab` ni yuklang. Play App Signing'ni yoqing.
+2. **Release → Production (yoki Internal testing) → Create release** → `Bura-1.0.2-release.aab` ni yuklang. Play App Signing'ni yoqing.
 3. Store listing: qisqa/to'liq tavsif, ikonka 512×512 (`assets/icon-only.png` dan), skrinshotlar (telefon, portret).
 4. **App content**: Privacy policy URL (oddiy sahifa yetarli: ilova shaxsiy ma'lumot yig'maydi; bulutga saqlash Google Play Games
    orqali), Ads: yo'q, Target audience, Data safety (ilova o'zi ma'lumot yig'maydi; Play Games saqlamalari Google tomonidan).
@@ -159,15 +159,14 @@ Qoidalar o'yinchilar orasida farq qiladi. Quyidagilar men tanlagan variantlar (k
 9. Jarima jadvali (2/3/4 o'yinchi) foydalanuvchi aytgani bo'yicha; "tuxum" (keyingi raund ×2) qoidasi yo'q — 60:60 da ikkalasi ham 0 oladi.
 10. Chegaraga yetgan har bir o'yinchi raund g'olibi hisoblanadi (statistika va kubok uchun).
 11. 0 ochko → 6 jarima, hatto o'yinchi 0 ochkoli vzyatka olgan bo'lsa ham. Kimdir chiqib ketgach, jadval qolganlar soniga qarab olinadi.
-12. Qorong'ida o'yin: faqat inson tanlaydi (AI hech qachon tanlamaydi). Qorong'ida faqat 1 karta bilan yuriladi. Javobda tanlangan kartalar urolsa — uradi, urolmasa — tashlanadi. Bunday o'yinchi kombinatsiya e'lon qilmaydi va qayta tarqatish so'ramaydi. Yutqazsa jarimasi ×2, yutsa raqiblariga ×2.
-13. Qayta tarqatish: tarqatilgan 4 kartasi jami 0 ochko bo'lgan o'yinchi so'rashi mumkin; bir raundda ko'pi bilan 3 marta. O'rta va Qiyin AI har doim so'raydi.
-14. Yopiq tashlangan kartalarni hech kim ko'rmaydi (vzyatkani olgan ham). AI ularni bilmaydi.
-15. 3–4 kishilik o'yinda siz chiqib ketsangiz, bu mag'lubiyat deb hisoblanadi. AI'lar o'yinni tugatishini kuzatishingiz yoki yangi o'yin boshlashingiz mumkin.
-16. 2×2: sheriklar qarama-qarshi o'tiradi, ochkolar va jarimalar juftlikka umumiy. Juftlik 12 ga yetsa, o'yin tugaydi.
-17. Chiqish chegarasi 12 jarima, o'zgarmaydi.
-18. Stolni bosib javob berishda: tanlangan kartalar ura olsa, ular albatta **uradi** (urishi mumkin bo'lgan kartani yopiq tashlab bo'lmaydi) — prompt'dagi boshqaruv shunday.
-19. Ko'rsatma oynasi ochiq turganda va raund boshida "Ekranga teging…" kutilganda o'yin to'xtab turadi.
-20. Kombinatsiya taklif qilinganda butun qo'l avtomatik tanlanadi: stolni bosish — e'lon qilish, "O'tkazish" — rad etish.
+12. Qayta tarqatish: tarqatilgan 4 kartasi jami 0 ochko bo'lgan o'yinchi so'rashi mumkin; bir raundda ko'pi bilan 3 marta. O'rta va Qiyin AI har doim so'raydi.
+13. Yopiq tashlangan kartalarni hech kim ko'rmaydi (vzyatkani olgan ham). AI ularni bilmaydi.
+14. 3–4 kishilik o'yinda siz chiqib ketsangiz, bu mag'lubiyat deb hisoblanadi. AI'lar o'yinni tugatishini kuzatishingiz yoki yangi o'yin boshlashingiz mumkin.
+15. 2×2: sheriklar qarama-qarshi o'tiradi, ochkolar va jarimalar juftlikka umumiy. Juftlik 12 ga yetsa, o'yin tugaydi.
+16. Chiqish chegarasi 12 jarima, o'zgarmaydi.
+17. Stolni bosib javob berishda: tanlangan kartalar ura olsa, ular albatta **uradi** (urishi mumkin bo'lgan kartani yopiq tashlab bo'lmaydi) — prompt'dagi boshqaruv shunday.
+18. Ko'rsatma oynasi ochiq turganda va raund boshida "Ekranga teging…" kutilganda o'yin to'xtab turadi.
+19. Kombinatsiya taklif qilinganda butun qo'l avtomatik tanlanadi: stolni bosish — e'lon qilish, "O'tkazish" — rad etish.
    Qo'ldagi hamma karta kozir bo'lsa (Bura) va butun qo'l yurilishi mumkin yoki javobda butun qo'l talab qilinsa, ular ham avtomatik tanlanadi.
 
 ## Tuzilma

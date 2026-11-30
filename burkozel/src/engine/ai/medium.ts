@@ -1,6 +1,5 @@
 import { sumPoints } from '../deck';
 import { followOptions, leadOptions, legalMoves } from '../game';
-import { combinations } from '../rules';
 import type { Card, GameState, Move } from '../types';
 import { unknownCards } from '../view';
 import {
@@ -10,7 +9,6 @@ import {
   currentBestOwner,
   isTrump,
   laterSeats,
-  pick,
   sameTeam,
   setKeepValue,
   tablePointsEstimate,
@@ -113,13 +111,9 @@ export function mediumMove(state: GameState, me: number, ctx: AiContext): Move {
       return { type: 'combo', player: me, declare: true };
     case 'redeal':
       return { type: 'redeal', player: me, redeal: true }; // TAXMIN: AI always asks for a redeal of a 0-point hand
-    case 'blind':
-      return { type: 'blind', player: me, blind: false };
     case 'lead':
-      if (state.blind[me]) return pick(legalMoves(state), ctx.rng);
       return chooseLead(state, me, ctx.rng);
     case 'follow':
-      if (state.blind[me]) return pick(legalMoves(state), ctx.rng);
       return chooseFollow(state, me);
     default: {
       const moves = legalMoves(state);
@@ -138,11 +132,8 @@ export function quickMove(state: GameState, me: number, rng: () => number): Move
       return { type: 'combo', player: me, declare: true };
     case 'redeal':
       return { type: 'redeal', player: me, redeal: false };
-    case 'blind':
-      return { type: 'blind', player: me, blind: false };
     case 'lead': {
       const hand = state.hands[me];
-      if (state.blind[me]) return { type: 'blindPlay', player: me, cards: [pick(hand, rng)] };
       // Lead the cheapest single card (random tie-break), sometimes a pair of low cards.
       let best = hand[0];
       let bestV = Infinity;
@@ -159,10 +150,6 @@ export function quickMove(state: GameState, me: number, rng: () => number): Move
       const trick = state.trick!;
       const k = trick.count;
       const hand = state.hands[me];
-      if (state.blind[me]) {
-        const sets = combinations(hand, k);
-        return { type: 'blindPlay', player: me, cards: pick(sets, rng) };
-      }
       const owner = currentBestOwner(state);
       const discard = cheapestDiscard(hand, k, state);
       if (owner !== me && sameTeam(state, owner, me)) return { type: 'discard', player: me, cards: discard };

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { GameState } from '../../engine/types';
 import { CardBack, CardFace } from '../components/Card';
 import { type Pt, type TableLayout, trickGrid } from '../layout';
+import { launchOf } from './launch';
 import { HUMAN, bestFrame, trickColumns } from './logic';
 
 /** Small deterministic "random" tilt for thrown cards (±4°). */
@@ -53,22 +54,29 @@ export function TrickView({ g, L, winnerPile }: { g: GameState; L: TableLayout; 
           const faceDown = p.kind === 'discard';
           const human = p.player === HUMAN;
           const isBest = play === best;
+          const launch = human ? launchOf(card) : undefined;
+          // durak-style: the lead lies a little askew, each answer on top turned the other way
+          const rest = faceDown ? tilt(card) : depth === 0 ? -3 : 7;
+          // One `transform` string (same functions in the same order everywhere), so the
+          // browser runs the flight on the GPU — smooth even while the page is busy.
+          const tf = (dx: number, dy: number, rot: number, scale: number) => `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(${scale})`;
+          const initial = launch
+            ? { transform: tf(launch.x - x - tc / 2, launch.y - y - ch / 2, launch.rotate, (launch.w * launch.scale) / tc), opacity: 1 }
+            : human
+              ? false
+              : { transform: tf(from.x - x - tc / 2, from.y - y - ch / 2, -20, 0.6), opacity: 0 };
           return (
             <motion.div
               key={card}
-              layoutId={`card-${card}`}
               className={['absolute', isBest ? (frame === 'green' ? 'win-green' : 'win-yellow') : ''].join(' ')}
               style={{ left: x, top: y, zIndex: 10 + play * 6 + col, borderRadius: tc * 0.06, perspective: 600 }}
               custom={winnerPile}
-              initial={human ? false : { x: from.x - x - tc / 2, y: from.y - y - ch / 2, opacity: 0, scale: 0.6, rotate: -20 }}
-              // durak-style: the lead lies a little askew, each answer on top turned the other way
-              animate={{ x: 0, y: 0, opacity: 1, scale: 1, rotate: faceDown ? tilt(card) : depth === 0 ? -3 : 7 }}
+              initial={initial}
+              animate={{ transform: tf(0, 0, rest, 1), opacity: 1 }}
               transition={{ duration: p.kind === 'beat' ? 0.25 : 0.3, ease: 'easeOut' }}
               variants={{
                 gone: (to: Pt | null) => ({
-                  x: to ? to.x - x - tc / 2 : 0,
-                  y: to ? to.y - y - ch / 2 : 0,
-                  scale: 0.35,
+                  transform: tf(to ? to.x - x - tc / 2 : 0, to ? to.y - y - ch / 2 : 0, rest, 0.35),
                   opacity: 0.2,
                   transition: { duration: 0.4, ease: 'easeIn' },
                 }),
@@ -77,7 +85,12 @@ export function TrickView({ g, L, winnerPile }: { g: GameState; L: TableLayout; 
             >
               {faceDown && human ? (
                 // The human's own throw flips over to its back.
-                <motion.div style={{ transformStyle: 'preserve-3d', position: 'relative' }} initial={{ rotateY: 0 }} animate={{ rotateY: 180 }} transition={{ duration: 0.3 }}>
+                <motion.div
+                  style={{ transformStyle: 'preserve-3d', position: 'relative' }}
+                  initial={{ transform: 'rotateY(0deg)' }}
+                  animate={{ transform: 'rotateY(180deg)' }}
+                  transition={{ duration: 0.3 }}
+                >
                   <div style={{ backfaceVisibility: 'hidden' }}>
                     <CardFace card={card} width={tc} />
                   </div>

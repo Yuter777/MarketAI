@@ -83,7 +83,7 @@ export function RoundSummary({ g, L, footer }: { g: GameState; L: TableLayout; f
 
   return (
     <motion.div
-      className="pointer-events-none absolute z-[85] rounded-3xl bg-[#0d1f33]/80 p-3 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur-sm"
+      className="pointer-events-none absolute z-[85] rounded-3xl bg-[#0d1f33]/[0.92] p-3 text-white shadow-2xl ring-1 ring-white/10"
       style={{ left: (L.w - width) / 2, top: Math.max(L.top + 60, L.trick.y - 10), width }}
       initial={{ opacity: 0, scale: 0.85, y: 20 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}

@@ -11,8 +11,6 @@
  *
  * When players drop out, the table of the remaining number applies (4 → 3 → 2).
  * Everybody who reaches the first column wins the round (60:60 — both get 0).
- * Blind play (втёмную): a blind loser's penalty ×2; if a blind team wins,
- * every loser's penalty ×2. TAXMIN.
  */
 
 /** Points needed for no penalty (`zero`) and for the small penalty of 2 (`two`), by number of players/teams. */
@@ -38,8 +36,6 @@ export interface ScoreInput {
   points: readonly number[];
   /** Team indices that played this round. */
   activeTeams: readonly number[];
-  /** Per team index: did any member play blind. */
-  blindTeams: readonly boolean[];
   /** Penalty multiplier for the round (1 unless a variant raises it). */
   multiplier: number;
   /** Team that won outright (Bura special combo), if any. */
@@ -58,7 +54,7 @@ export interface ScoreOutput {
 }
 
 export function scoreRound(input: ScoreInput): ScoreOutput {
-  const { points, activeTeams, blindTeams, multiplier, forcedWinner } = input;
+  const { points, activeTeams, multiplier, forcedWinner } = input;
   const n = activeTeams.length;
   const base: number[] = points.map(() => 0);
   for (const t of activeTeams) base[t] = penaltyFor(points[t], n);
@@ -66,14 +62,7 @@ export function scoreRound(input: ScoreInput): ScoreOutput {
   if (forcedWinner !== undefined && forcedWinner >= 0) base[forcedWinner] = 0;
 
   const winners = activeTeams.filter((t) => base[t] === 0);
-  const blindWinner = winners.some((t) => blindTeams[t]);
   const penalties: number[] = points.map(() => 0);
-  for (const t of activeTeams) {
-    if (base[t] === 0) continue;
-    let p = base[t];
-    if (blindTeams[t]) p *= 2;
-    if (blindWinner) p *= 2;
-    penalties[t] = p * multiplier;
-  }
+  for (const t of activeTeams) penalties[t] = base[t] * multiplier;
   return { penalties, winners, egg: false, nextMultiplier: 1 };
 }

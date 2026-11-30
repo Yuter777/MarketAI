@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { useEffect, useState } from 'react';
 import { useT } from './i18n';
 import { useCloud } from './store/cloud';
-import { useGame } from './store/gameStore';
+import { flushSave, useGame } from './store/gameStore';
 import { preloadCards } from './ui/components/Card';
 import { GameScreen } from './ui/screens/GameScreen';
 import { HomeScreen } from './ui/screens/HomeScreen';
@@ -46,14 +46,21 @@ export default function App() {
       if (e.key === 'Escape') handleBack();
     };
     window.addEventListener('keydown', onKey);
+    // write the game right away when the app is hidden (it may be closed from the background)
+    const onHide = () => document.visibilityState === 'hidden' && flushSave();
+    document.addEventListener('visibilitychange', onHide);
     let remove: (() => void) | undefined;
     if (Capacitor.isNativePlatform()) {
       void CapApp.addListener('backButton', handleBack).then((h) => (remove = () => void h.remove()));
-      // push the latest progress when the app goes to the background
-      void CapApp.addListener('pause', () => void useCloud.getState().push());
+      // save and push the latest progress when the app goes to the background
+      void CapApp.addListener('pause', () => {
+        flushSave();
+        void useCloud.getState().push();
+      });
     }
     return () => {
       window.removeEventListener('keydown', onKey);
+      document.removeEventListener('visibilitychange', onHide);
       remove?.();
     };
   }, []);

@@ -76,7 +76,6 @@ function candidates(state: GameState): Move[] {
  */
 export function hardMove(state: GameState, me: number, ctx: AiContext): Move {
   if (state.phase !== 'lead' && state.phase !== 'follow') return mediumMove(state, me, ctx);
-  if (state.blind[me]) return mediumMove(state, me, ctx);
   const cands = candidates(state);
   if (cands.length === 1) return cands[0];
 

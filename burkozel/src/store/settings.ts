@@ -27,7 +27,6 @@ export interface AppSettings {
   buraWinsRound: boolean;
   fourEnds: boolean;
   redeal: boolean;
-  blindPlay: boolean;
 }
 
 const KEY = 'burkozel.settings.v2';
@@ -54,14 +53,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   buraWinsRound: DEFAULT_RULES.buraWinsRound,
   fourEnds: DEFAULT_RULES.fourEnds,
   redeal: DEFAULT_RULES.redeal,
-  blindPlay: DEFAULT_RULES.blindPlay,
 };
 
 /** Combinations (Bura, Moskva, Molodka…) are always on — they are part of the game. */
 export function rulesFrom(s: AppSettings): RuleSettings {
   return {
     mode: s.mode,
-    blindPlay: s.blindPlay,
     combos: 'always',
     fourEnds: s.fourEnds,
     buraWinsRound: s.buraWinsRound,
@@ -79,7 +76,7 @@ interface SettingsStore extends AppSettings {
 function sanitize(saved: Partial<AppSettings>): Partial<AppSettings> {
   const out = { ...saved } as Record<string, unknown>;
   if (out.cardBack !== 'blue' && out.cardBack !== 'red') delete out.cardBack;
-  for (const old of ['indexStyle', 'sort', 'highlight', 'combos', 'hideTrump']) delete out[old];
+  for (const old of ['indexStyle', 'sort', 'highlight', 'combos', 'hideTrump', 'blindPlay']) delete out[old];
   return out as Partial<AppSettings>;
 }
 

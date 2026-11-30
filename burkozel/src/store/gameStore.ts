@@ -5,6 +5,7 @@ import { allSameSuit, findCover } from '../engine/rules';
 import type { Card, GameEvent, GameState, Move, Suit } from '../engine/types';
 import { type SayKind, type TKey, randomLine, translate } from '../i18n';
 import { seatName } from '../ui/names';
+import { rememberLaunch } from '../ui/game/launch';
 import { playSound } from '../ui/sound';
 import { resolveTable } from '../ui/theme';
 import { rulesFrom, useSettings, type TableId } from './settings';
@@ -76,6 +77,8 @@ let ids = 1;
 function loadSave(): SaveData | null {
   const s = loadJson<SaveData | null>(SAVE_KEY, null);
   if (!s || !s.game || s.game.phase === 'gameOver') return null;
+  // Saves from older versions may sit in a phase that no longer exists (blind play).
+  if (!['redeal', 'combo', 'lead', 'follow', 'trickEnd', 'roundEnd'].includes(s.game.phase)) return null;
   return s;
 }
 
@@ -85,6 +88,30 @@ function persistGame(game: GameState | null, resultRecorded: boolean, tableId: T
     return;
   }
   saveJson(SAVE_KEY, { game, resultRecorded, tableId } satisfies SaveData);
+}
+
+/**
+ * Save after the move's animation frame has started: writing the whole game to
+ * storage on the same tick as the move made the card animation stutter.
+ * Several moves in a row are written once, with the latest state.
+ */
+let pendingSave: (() => void) | null = null;
+function persistSoon(game: GameState | null, resultRecorded: boolean, tableId: TableId): void {
+  const first = pendingSave === null;
+  pendingSave = () => persistGame(game, resultRecorded, tableId);
+  if (!first) return;
+  setTimeout(() => {
+    const run = pendingSave;
+    pendingSave = null;
+    run?.();
+  }, 120);
+}
+
+/** Write a pending save right away (app going to the background, leaving the table). */
+export function flushSave(): void {
+  const run = pendingSave;
+  pendingSave = null;
+  run?.();
 }
 
 function t(key: TKey, params?: Record<string, string | number>): string {
@@ -108,7 +135,7 @@ function humanTurn(g: GameState): boolean {
 export function autoSelection(g: GameState): Card[] {
   const hand = g.hands[HUMAN];
   if (comboKindForHuman(g)) return hand.slice();
-  if (!humanTurn(g) || g.blind[HUMAN]) return [];
+  if (!humanTurn(g)) return [];
   const allTrumps = hand.length >= 2 && hand.every((c) => suitOf(c) === g.trump);
   if (!allTrumps) return [];
   if (g.phase === 'lead') return hand.length <= maxLeadCount(g) ? hand.slice() : [];
@@ -118,13 +145,11 @@ export function autoSelection(g: GameState): Card[] {
 /** Play `cards` for the human: a lead, or (when answering) beat if they can, else throw them. */
 function playSelection(game: GameState, cards: Card[], play: (m: Move) => boolean): boolean {
   if (game.phase === 'lead') {
-    if (game.blind[HUMAN]) return cards.length === 1 && play({ type: 'blindPlay', player: HUMAN, cards });
     if (cards.length >= 1 && cards.length <= maxLeadCount(game) && allSameSuit(cards)) return play({ type: 'lead', player: HUMAN, cards });
     return false;
   }
   const trick = game.trick!;
   if (cards.length !== trick.count) return false;
-  if (game.blind[HUMAN]) return play({ type: 'blindPlay', player: HUMAN, cards });
   const canBeat = findCover(bestPlay(trick).cards, cards, game.trump) !== null;
   return play({ type: canBeat ? 'beat' : 'discard', player: HUMAN, cards });
 }
@@ -179,6 +204,7 @@ export const useGame = create<GameStore>((set, get) => {
         exitDialog: false,
         version: s.version + 1,
       }));
+      pendingSave = null;
       persistGame(game, false, tableId);
     },
 
@@ -207,10 +233,7 @@ export const useGame = create<GameStore>((set, get) => {
       if (!game || intro !== 'done' || !humanTurn(game)) return;
       const sound = useSettings.getState().sound;
       let next: Card[];
-      if (game.blind[HUMAN]) {
-        const need = game.phase === 'lead' ? 1 : game.trick!.count;
-        next = selected.includes(c) ? selected.filter((x) => x !== c) : [...selected, c].slice(-need);
-      } else if (game.phase === 'lead') {
+      if (game.phase === 'lead') {
         // One tap picks up the whole suit; tap a picked card to put it back.
         if (selected.includes(c)) next = selected.filter((x) => x !== c);
         else if (selected.length > 0 && suitOf(selected[0]) === suitOf(c)) next = [...selected, c].slice(0, maxLeadCount(game));
@@ -273,7 +296,6 @@ export const useGame = create<GameStore>((set, get) => {
       const { game, intro } = get();
       if (!game) return;
       if (intro === 'tap') {
-        if (game.phase === 'blind') return; // the blind question is answered first
         set({ intro: 'dealing' });
         playSound('deal', useSettings.getState().sound);
         return;
@@ -292,6 +314,7 @@ export const useGame = create<GameStore>((set, get) => {
     play: (move) => {
       const game = get().game;
       if (!game) return false;
+      if ('player' in move && move.player === HUMAN) rememberLaunch(game.hands[HUMAN]);
       let next: GameState;
       try {
         next = applyMove(game, move);
@@ -303,7 +326,7 @@ export const useGame = create<GameStore>((set, get) => {
         throw e;
       }
       const sound = useSettings.getState().sound;
-      if (move.type === 'lead' || move.type === 'beat' || move.type === 'discard' || move.type === 'blindPlay') {
+      if (move.type === 'lead' || move.type === 'beat' || move.type === 'discard') {
         playSound('card', sound);
         const p = move.player;
         if (move.type === 'lead') say(p, 'lead', 0.5);
@@ -334,13 +357,12 @@ export const useGame = create<GameStore>((set, get) => {
           resultRecorded = true;
         }
       }
-      // New cards on the table (next round, redeal, after the blind answer) play the deal animation.
+      // New cards on the table (next round, redeal) play the deal animation.
       let intro: Intro = get().intro;
-      if (move.type === 'nextRound') intro = next.phase === 'blind' ? 'tap' : 'dealing';
-      if (move.type === 'blind' && next.phase !== 'blind') intro = 'dealing';
+      if (move.type === 'nextRound') intro = 'dealing';
       if (move.type === 'redeal' && move.redeal) intro = 'dealing';
       set((s) => ({ game: next, selected: intro === 'done' ? autoSelection(next) : [], resultRecorded, intro, version: s.version + 1 }));
-      persistGame(next, resultRecorded, get().tableId);
+      persistSoon(next, resultRecorded, get().tableId);
       return true;
     },
 
@@ -357,6 +379,7 @@ export const useGame = create<GameStore>((set, get) => {
 
     leaveToMenu: () => {
       const { game, resultRecorded, tableId } = get();
+      pendingSave = null;
       persistGame(game, resultRecorded, tableId);
       set({ screen: 'home', exitDialog: false, selected: [] });
     },

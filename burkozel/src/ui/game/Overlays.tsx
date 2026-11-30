@@ -47,17 +47,18 @@ export function DealOverlay({ g, L, onDone }: { g: GameState; L: TableLayout; on
     <div className="pointer-events-none absolute inset-0 z-[70]">
       {flights.map(({ seat, i }) => {
         const to = target(seat);
+        // A plain CSS animation: the GPU flies these cards even while the page is busy.
+        const style = {
+          left: deckAt.x - w / 2,
+          top: deckAt.y - w * 0.7,
+          '--dx': `${to.x - deckAt.x}px`,
+          '--dy': `${to.y - deckAt.y}px`,
+          animation: `deal-fly ${fly}s ease-out ${i * step}s both`,
+        } as React.CSSProperties;
         return (
-          <motion.div
-            key={i}
-            className="absolute"
-            style={{ left: deckAt.x - w / 2, top: deckAt.y - w * 0.7 }}
-            initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }}
-            animate={{ x: to.x - deckAt.x, y: to.y - deckAt.y, opacity: [1, 1, 0], rotate: 180 }}
-            transition={{ delay: i * step, duration: fly, ease: 'easeOut', opacity: { delay: i * step, duration: fly, times: [0, 0.85, 1] } }}
-          >
+          <div key={i} className="absolute" style={style}>
             <CardBack width={w} />
-          </motion.div>
+          </div>
         );
       })}
       {/* trump card turning over */}
