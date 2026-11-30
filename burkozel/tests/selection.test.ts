@@ -68,3 +68,25 @@ describe('automatic card selection for the human', () => {
     expect(autoSelection(g).sort()).toEqual(cs('7C JD').sort());
   });
 });
+
+describe('penalty limit chosen on the create-game screen', () => {
+  it('a player is out only on reaching the chosen limit (24)', async () => {
+    const { applyMove: apply } = await import('../src/engine/game');
+    const base = position({ settings: { penaltyLimit: 24, combos: 'off', redeal: false }, hands: ['AH', '6H'], trumpCard: '6S' });
+    const rest = cs('AS 10S KS QS JS 9S 8S 7S 6S 10H KH QH JH 9H 8H 7H AD 10D KD QD JD 9D 8D 7D 6D AC 10C KC QC JC 9C 8C 7C 6C');
+    const g0: GameState = { ...base, deck: [], taken: [rest, []], teams: base.teams.map((t, i) => ({ ...t, penalty: i === 1 ? 12 : 0 })) };
+    let g = apply(g0, { type: 'lead', player: 0, cards: cs('AH') });
+    g = apply(g, { type: 'discard', player: 1, cards: cs('6H') });
+    g = apply(g, { type: 'collect' });
+    // player 1 scored 0 → +6 → 18: still in with a 24 limit (would be out with 12)
+    expect(g.teams[1].penalty).toBe(18);
+    expect(g.teams[1].out).toBe(false);
+    expect(g.phase).toBe('roundEnd');
+  });
+
+  it('the setting reaches the game rules', async () => {
+    const { rulesFrom, DEFAULT_SETTINGS } = await import('../src/store/settings');
+    expect(rulesFrom({ ...DEFAULT_SETTINGS, penaltyLimit: 24 }).penaltyLimit).toBe(24);
+    expect(DEFAULT_SETTINGS.penaltyLimit).toBe(12);
+  });
+});

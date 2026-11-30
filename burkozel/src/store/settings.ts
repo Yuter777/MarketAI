@@ -26,7 +26,12 @@ export interface AppSettings {
   trumpChange: boolean;
   buraWinsRound: boolean;
   redeal: boolean;
+  /** The game is played until someone reaches this many penalty points. */
+  penaltyLimit: PenaltyLimit;
 }
+
+export type PenaltyLimit = 12 | 24;
+export const PENALTY_LIMITS: readonly PenaltyLimit[] = [12, 24];
 
 const KEY = 'burkozel.settings.v2';
 
@@ -51,6 +56,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   trumpChange: DEFAULT_RULES.trumpChange,
   buraWinsRound: DEFAULT_RULES.buraWinsRound,
   redeal: DEFAULT_RULES.redeal,
+  penaltyLimit: 12,
 };
 
 /** Bura (four trumps) is always on — it is part of the game. */
@@ -61,7 +67,7 @@ export function rulesFrom(s: AppSettings): RuleSettings {
     buraWinsRound: s.buraWinsRound,
     redeal: s.redeal,
     trumpChange: s.trumpChange,
-    penaltyLimit: DEFAULT_RULES.penaltyLimit,
+    penaltyLimit: s.penaltyLimit,
   };
 }
 
@@ -73,6 +79,7 @@ interface SettingsStore extends AppSettings {
 function sanitize(saved: Partial<AppSettings>): Partial<AppSettings> {
   const out = { ...saved } as Record<string, unknown>;
   if (out.cardBack !== 'blue' && out.cardBack !== 'red') delete out.cardBack;
+  if (!PENALTY_LIMITS.includes(out.penaltyLimit as PenaltyLimit)) delete out.penaltyLimit;
   for (const old of ['indexStyle', 'sort', 'highlight', 'combos', 'hideTrump', 'blindPlay', 'fourEnds']) delete out[old];
   return out as Partial<AppSettings>;
 }

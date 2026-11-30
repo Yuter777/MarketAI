@@ -10,7 +10,7 @@ type Section = [string, string[]];
 const CONTENT: Record<Lang, Section[]> = {
   uz: [
     ["O'YINCHILAR:", ["2, 3 yoki 4 kishi, yoki **2 × 2** juftlik (sheriklar qarama-qarshi o'tiradi, ochkolari qo'shiladi). Siz pastdasiz, qolganlar — kompyuter."]],
-    ["O'YIN MAQSADI:", ["Vzyatkalarda imkon qadar ko'p ochko yig'ing. Raund oxirida kam ochko olganlar **jarima ballari** oladi. **12 jarima**ga yetgan o'yindan chiqadi, oxirida qolgan — g'olib."]],
+    ["O'YIN MAQSADI:", ["Vzyatkalarda imkon qadar ko'p ochko yig'ing. Raund oxirida kam ochko olganlar **jarima ballari** oladi. **12 jarima**ga (o'yin yaratishda **24** ham tanlash mumkin) yetgan o'yindan chiqadi, oxirida qolgan — g'olib."]],
     ['KOLODA:', ['36 karta. Kuchi: 6, 7, 8, 9, V, D, K, **10**, T — o\'nlik korol va damadan kuchli!', 'Ochkolar: Tuz **11**, O\'nlik **10**, Korol 4, Dama 3, Valet 2, qolganlari 0. Jami **120**.']],
     ['TARQATISH VA KOZIR:', ["Har kimga 4 tadan karta. Keyingi karta ochilib **kozir**ni belgilaydi va koloda ostiga qo'yiladi. Har raundda kozir yangidan aniqlanadi.", "**Kozir almashishi** (rejim): kozir karta ostida yana bitta **yopiq karta** yotadi. U **eng oxirida** olinadi va ochiladi — uning guli **yangi kozir** bo'ladi."]],
     ['YURISH:', ["Yuruvchi **bir mastdagi** 1–4 kartani yuradi. Keyingi o'yinchi **aynan shuncha** karta qo'yadi: yo hammasini **uradi** (shu mastning kattarog'i yoki kozir bilan), yo yopiq **tashlaydi**.", "3–4 kishida stol ustidagi eng kuchli to'plamni urish kerak. **Oxirgi urgan** vzyatkani oladi, hech kim urmasa — yuruvchi."]],
@@ -21,7 +21,7 @@ const CONTENT: Record<Lang, Section[]> = {
   ],
   ru: [
     ['ИГРОКИ:', ['2, 3 или 4 человека, либо **2 × 2** пары (партнёры сидят напротив, очки складываются). Вы внизу, остальные — компьютер.']],
-    ['ЦЕЛЬ ИГРЫ:', ['Набирайте во взятках как можно больше очков. В конце раунда отстающие получают **штрафные очки**. Набравший **12 штрафных** выбывает, оставшийся последним — победитель.']],
+    ['ЦЕЛЬ ИГРЫ:', ['Набирайте во взятках как можно больше очков. В конце раунда отстающие получают **штрафные очки**. Набравший **12 штрафных** (при создании игры можно выбрать **24**) выбывает, оставшийся последним — победитель.']],
     ['КОЛОДА:', ['36 карт. Старшинство: 6, 7, 8, 9, В, Д, К, **10**, Т — десятка старше короля и дамы!', 'Очки: туз **11**, десятка **10**, король 4, дама 3, валет 2, остальные 0. Всего **120**.']],
     ['СДАЧА И КОЗЫРЬ:', ['Каждому по 4 карты. Следующая карта открывается — это **козырь**, она кладётся под колоду. В каждом раунде козырь новый.', '**Смена козыря** (режим): под козырной картой лежит ещё одна **закрытая карта**. Её берут **последней** и открывают — её масть становится **новым козырем**.']],
     ['ХОД:', ['Ходящий кладёт 1–4 карты **одной масти**. Следующий кладёт **столько же**: либо **бьёт** все (старшей картой масти или козырем), либо **сбрасывает** рубашкой вверх.', 'Втроём и вчетвером бьют самый сильный набор на столе. Взятку берёт **последний побивший**, если никто не побил — ходивший.']],
@@ -32,7 +32,7 @@ const CONTENT: Record<Lang, Section[]> = {
   ],
   en: [
     ['PLAYERS:', ['2, 3 or 4 players, or **2 × 2** teams (partners sit opposite and add up their points). You are at the bottom, the rest are the computer.']],
-    ['GOAL:', ['Take as many points in tricks as you can. At the end of a round the others get **penalty points**. Reach **12 penalties** and you are out; the last one left wins.']],
+    ['GOAL:', ['Take as many points in tricks as you can. At the end of a round the others get **penalty points**. Reach **12 penalties** (or **24**, chosen when you create the game) and you are out; the last one left wins.']],
     ['DECK:', ['36 cards. Order: 6, 7, 8, 9, J, Q, K, **10**, A — the ten beats the king and queen!', 'Points: ace **11**, ten **10**, king 4, queen 3, jack 2, others 0. **120** in total.']],
     ['DEAL AND TRUMP:', ['Everyone gets 4 cards. The next card is turned up — it sets **trumps** and goes under the deck. Each round has a new trump.', '**Trump change** (mode): one more **face-down card** lies under the trump card. It is drawn **last** and turned up — its suit becomes the **new trump**.']],
     ['PLAYING:', ['The leader plays 1–4 cards of **one suit**. The next player plays **the same number**: either **beats** them all (a higher card of the suit or a trump) or **throws** cards face down.', 'With 3–4 players you beat the strongest set on the table. The **last to beat** takes the trick; if nobody beats, the leader takes it.']],

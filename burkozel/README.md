@@ -142,7 +142,7 @@ saqlanadi; boshqa telefonda ulanganda yangiroq nusxa yuklanadi.
   | 4 | 30+ | 20–29 | 1–19 | 0 ochko |
 
   Kimdir chiqib ketsa, qolganlar soniga mos jadval ishlaydi (4 → 3 → 2).
-- 12 jarimaga yetgan chiqib ketadi; oxirgi qolgan — g'olib.
+- 12 (yoki o'yin yaratishda tanlangan 24) jarimaga yetgan chiqib ketadi; oxirgi qolgan — g'olib.
 
 ## TAXMIN ro'yxati
 
@@ -163,7 +163,7 @@ Qoidalar o'yinchilar orasida farq qiladi. Quyidagilar men tanlagan variantlar (k
 13. Yopiq tashlangan kartalarni hech kim ko'rmaydi (vzyatkani olgan ham). AI ularni bilmaydi.
 14. 3–4 kishilik o'yinda siz chiqib ketsangiz, bu mag'lubiyat deb hisoblanadi. AI'lar o'yinni tugatishini kuzatishingiz yoki yangi o'yin boshlashingiz mumkin.
 15. 2×2: sheriklar qarama-qarshi o'tiradi, ochkolar va jarimalar juftlikka umumiy. Juftlik 12 ga yetsa, o'yin tugaydi.
-16. Chiqish chegarasi 12 jarima, o'zgarmaydi.
+16. Chiqish chegarasi — 12 yoki 24 jarima, o'yin yaratishda tanlanadi (standart 12).
 17. Stolni bosib javob berishda: tanlangan kartalar ura olsa, ular albatta **uradi** (urishi mumkin bo'lgan kartani yopiq tashlab bo'lmaydi) — prompt'dagi boshqaruv shunday.
 18. Ko'rsatma oynasi ochiq turganda va raund boshida "Ekranga teging…" kutilganda o'yin to'xtab turadi.
 19. Kombinatsiya taklif qilinganda butun qo'l avtomatik tanlanadi: stolni bosish — e'lon qilish, "O'tkazish" — rad etish.

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { AiLevel, Mode } from '../../engine/types';
 import { useT, type TKey } from '../../i18n';
 import { useGame } from '../../store/gameStore';
-import { useSettings, type AppSettings, type Speed } from '../../store/settings';
+import { PENALTY_LIMITS, useSettings, type AppSettings, type PenaltyLimit, type Speed } from '../../store/settings';
 import { ScreenShell } from '../components/ScreenShell';
 
 function Check() {
@@ -14,7 +14,7 @@ function Check() {
 }
 
 /** White pill bar with one choice ticked (like a segmented control). */
-function Segments<T extends string>({ value, options, onChange }: { value: T; options: { v: T; label: ReactNode }[]; onChange: (v: T) => void }) {
+function Segments<T extends string | number>({ value, options, onChange }: { value: T; options: { v: T; label: ReactNode }[]; onChange: (v: T) => void }) {
   return (
     <div className="flex overflow-hidden rounded-2xl bg-white/95 shadow-md">
       {options.map((o, i) => (
@@ -77,6 +77,13 @@ export function NewGameScreen() {
             { v: '4', label: '4' },
             { v: '2x2', label: '2×2' },
           ]}
+        />
+      </Section>
+      <Section title={t('secLimit')}>
+        <Segments<PenaltyLimit>
+          value={s.penaltyLimit}
+          onChange={set('penaltyLimit')}
+          options={PENALTY_LIMITS.map((v) => ({ v, label: String(v) }))}
         />
       </Section>
       <div className="mb-4 grid grid-cols-[1fr_auto] gap-3">
