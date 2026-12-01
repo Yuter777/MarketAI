@@ -1,13 +1,18 @@
-# Bura (Бура) — Android uchun karta o'yini
+# Bura (Бура) — karta o'yini: Android, iPhone va veb-sayt
 
-Bura / Burkozyol — klassik MDH karta o'yini. Kompyuterga (AI) qarshi offlayn o'ynaladi, reklama yo'q. Online rejim keyinroq
-qo'shiladi (menyuda "Tez kunda" bilan turibdi). Paket: `uz.yuter.bura`.
+Bura / Burkozyol — klassik MDH karta o'yini. Kompyuterga (AI) qarshi internetsiz yoki **onlayn odamlar bilan** o'ynaladi;
+reklama ham, pul ham yo'q (tangalar bepul). Paket: `uz.yuter.bura`.
+
+- **Android:** APK / AAB (`android/`, pastda «APK yig'ish»)
+- **iPhone:** Capacitor iOS (`ios/`), GitHub Actions'da yig'iladi va simulyatorda sinaladi —
+  o'rnatish: [IPHONE-ORNATISH.md](IPHONE-ORNATISH.md)
+- **Veb-sayt:** Vue 3 + Tailwind (`web/`) — **https://bura-karta.vercel.app**
 
 Litsenziyalar: karta rasmlari — **"Public Domain and CC0 Playing Cards"** (CC0 1.0, `public/cards/LICENSE-CC0.txt`);
 avatarlar — **"Avataaars" by Pablo Stanley** (shaxsiy va tijoriy foydalanish uchun bepul, DiceBear orqali, `public/avatars/LICENSE.txt`); shrift — Nunito (OFL).
 Ovozlar (WebAudio sintezi) va qolgan dizayn original; tashqi ko'rinish boshqa ilovaga o'xshatilmagan (Google Play "impersonation" qoidasi).
 
-- **Bosh menyu**: profil (avatar, daraja, tangalar), **O'YNASH**, **ONLINE — tez kunda**, Profil / Missiyalar / Sozlamalar / Qoidalar
+- **Bosh menyu**: profil (avatar, daraja, tangalar), **KOMPYUTER BILAN** (sariq) va **ONLAYN** (yashil), Profil / Missiyalar / Sozlamalar / Qoidalar
 - **O'yin yaratish** (durak uslubida): o'yinchilar 2 / 3 / 4 / 2×2, raqiblar Oson / O'rta / Qiyin, tezlik ▶ / ▶▶,
   rejim plitkalari: **Kozir almashadi**, Bura — g'alaba, Qayta tarqatish
 - **Profil**: ism, 24 ta avatar (8 tasi ochiq, qolganlari darajaga qarab ochiladi), daraja va tajriba (XP), tangalar,
@@ -26,7 +31,10 @@ Ovozlar (WebAudio sintezi) va qolgan dizayn original; tashqi ko'rinish boshqa il
 
 ## Texnologiyalar
 
-React 18 + TypeScript (strict) + Vite, Tailwind CSS, Zustand, Framer Motion, Vitest, Capacitor 8.
+Ilovalar (Android, iPhone): React 18 + TypeScript (strict) + Vite, Tailwind CSS, Zustand, Framer Motion, Capacitor 8.
+Veb-sayt: **Vue 3** + Pinia + **Tailwind CSS** + Vite. Ikkalasi bitta o'yin engine'i, AI, onlayn mijoz, matnlar (uz/ru/en)
+va stol geometriyasidan foydalanadi (`src/engine`, `src/online`, `src/i18n/dicts.ts`, `src/ui/geometry.ts` …).
+Server: Supabase (Postgres + Edge Function). Testlar: Vitest, Playwright, XCUITest.
 
 > **Nega Capacitor 6 emas, 8?** Capacitor 6 faqat Android 14 (API 34) ni nishonga oladi. Google Play esa
 > yangi ilovalardan API 35+ ni talab qiladi. Capacitor 8 `targetSdk 36` beradi, shuning uchun Play Console uni qabul qiladi.
@@ -37,13 +45,54 @@ React 18 + TypeScript (strict) + Vite, Tailwind CSS, Zustand, Framer Motion, Vit
 cd burkozel
 npm install
 npm run dev        # http://localhost:5173 — telefonni gorizontal holatda tuting
-npm test           # Vitest: 53 test (engine, AI, 1000 ta partiya simulyatsiyasi)
+npm test           # Vitest: 76 test (engine, AI, onlayn ko'rinish, 1000 ta partiya simulyatsiyasi)
 npm run typecheck
 ```
 
 Brauzerda avtomatik to'liq partiya (Playwright kerak): `npm run build && npx vite preview --port 4173`, keyin
 `node scripts/e2e-playthrough.cjs http://localhost:4173 ./shots 4 medium uz 360x800`
 (oxirgi argument — ekran o'lchami; 360×800, 393×852, 412×915, 768×1024 da sinalgan).
+
+## Veb-sayt (Vue 3 + Tailwind)
+
+Jonli sayt: **https://bura-karta.vercel.app** — kompyuterga qarshi o'yin, onlayn lobbi va onlayn stollar, profil,
+missiyalar, sozlamalar, qoidalar (uz / ru / en). Telefonda Safari/Chrome → «Asosiy ekranga qo'shish» — ilova kabi
+to'liq ekranda ochiladi (`public/manifest.webmanifest`).
+
+```bash
+cd burkozel
+npm run dev:web      # http://localhost:5174
+npm run build:web    # vue-tsc + vite → web-dist/
+npm run preview:web
+```
+
+Kod: `web/src/` — `stores/` (Pinia: game, online, settings, profile, stats), `screens/`, `game/` (stol: Hand, TrickView,
+DeckView, SeatView, overlay'lar), `online/` (lobbi bo'limlari), `components/`, `composables/` (AI haydovchisi,
+onlayn sinxronlash, o'lchamlar). Ilovalar bilan umumiy kod `@core/...` (= `src/`) orqali olinadi.
+
+Sinovlar (Playwright + Chromium, `npm run build:web && npx vite preview --config vite.web.config.ts --port 4174`):
+
+- `node scripts/e2e-web.cjs http://localhost:4174 ./shots 3 medium uz 390x844` — butun o'yin haqiqiy tugmalar
+  bilan (bosish va sudrash)
+- `node scripts/e2e-web-touch.cjs http://localhost:4174` — barmoq bilan bosish/sudrash
+- `node scripts/e2e-web-online.cjs http://localhost:4174 ./shots` — ikki brauzer (ikki mehmon) lobbida uchrashib,
+  onlayn o'yinni oxirigacha o'ynaydi
+
+GitHub Actions: `.github/workflows/bura-web.yml` (build, o'yin sinovi, jonli sayt login so'ramay ochilishi).
+Joylash: Vercel loyihasi `bura-karta` (Root Directory `burkozel`, Build `npm run build:web`, Output `web-dist`) —
+`main`'ga push bo'lganda production o'zi yangilanadi.
+
+## iPhone (iOS)
+
+`ios/` — Capacitor iOS loyihasi (Swift Package Manager, iOS 15+, portret, `bura://` havolalari).
+Mac kerak bo'lmasligi uchun build GitHub Actions'da (macOS runner) qilinadi: `.github/workflows/bura-ios.yml`
+
+1. testlar → veb build → `npx cap sync ios`
+2. imzosiz `Bura-unsigned.ipa` (Sideloadly / AltStore o'zi imzolaydi)
+3. iPhone simulyatorida **XCUITest** (`ios-uitest/`, XcodeGen): haqiqiy bosishlar bilan o'yin yaratadi, kartalarni
+   tanlab yuradi, kartani stolga sudraydi, so'ng onlayn lobbiga kiradi; ekran rasmlari saqlanadi
+
+Natija **bura-ios** artefaktida (Actions → Bura iOS → Artifacts). Telefonga o'rnatish: [IPHONE-ORNATISH.md](IPHONE-ORNATISH.md).
 
 ## APK yig'ish
 
@@ -141,8 +190,8 @@ Bosh menyuda **ONLINE** → Durak uslubidagi lobbi (pastda: Profil · Ochiq · S
 - **Halollik:** butun o'yin serverda (o'sha engine bilan) yuradi, har o'yinchi faqat o'z kartalarini oladi — boshqalarning
   qo'li, koloda va yopiq tashlangan kartalar telefonga umuman yuborilmaydi (testlar bilan tekshirilgan).
 
-Server tafsilotlari va yangilash: [`server/README.md`](server/README.md). Brauzerdagi sinov sahifasida (claude.ai artifact)
-onlayn ishlamaydi — u tashqi serverga ulanishni bloklaydi; onlaynni APK bilan sinang.
+Server tafsilotlari va yangilash: [`server/README.md`](server/README.md). Onlayn rejim ilovalarda ham, veb-saytda ham
+(https://bura-karta.vercel.app) ishlaydi — hammasi bitta serverda, bir-biri bilan o'ynash mumkin.
 
 Play Market uchun: endi ilova internetdan foydalanadi va (ixtiyoriy) email saqlaydi — **Data safety** bo'limida
 "Email (ixtiyoriy, akkauntni tiklash uchun)" va "User IDs" ni belgilang, maxfiylik siyosati sahifasi kerak bo'ladi.
@@ -215,7 +264,11 @@ burkozel/
       screens/         # Home (menyu), NewGame, Profile (missiyalar, bulut), Settings, Rules, Game
     i18n/              # uz, ru, en
   tests/               # Vitest
+  web/                 # veb-sayt: Vue 3 + Pinia + Tailwind (src/ dan @core orqali foydalanadi)
+  server/              # onlayn server: Supabase migratsiyalari va Edge Function
   android/             # Capacitor Android loyihasi
+  ios/                 # Capacitor iOS loyihasi
+  ios-uitest/          # iPhone simulyatorida haqiqiy bosishlar bilan sinov (XCUITest, XcodeGen)
   public/cards/        # 36 ta karta + 2 orqa tomon (WebP, CC0); fayl nomi = engine karta raqami
   assets/              # ikonka/splash (CC0 kartalardan generatsiya qilinadi: npm run assets)
   scripts/             # brauzerda o'ynash testi, ikonka generatsiyasi
