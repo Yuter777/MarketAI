@@ -393,7 +393,10 @@ export function OnlineScreen() {
           <button type="button" onClick={() => setScreen('home')} className="btn-ghost absolute left-0" aria-label="back">
             <Icon name="back" size={22} />
           </button>
-          <h1 className="text-[21px] font-black tracking-wide drop-shadow">{t(TABS.find((x) => x.id === on.tab)!.label)}</h1>
+          <h1 className="flex items-center gap-2 text-[21px] font-black tracking-wide drop-shadow">
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+            {t('onlineTitle')}
+          </h1>
           {on.profile && (
             <span className="absolute right-0 flex items-center gap-1.5 rounded-full bg-black/25 px-3 py-1.5 text-[15px] font-black tabular-nums">
               <Coin size={18} /> {shortNum(on.profile.coins)}

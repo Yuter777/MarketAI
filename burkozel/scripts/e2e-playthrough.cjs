@@ -42,7 +42,7 @@ const tag = `${mode}-${vw}x${vh}`;
   await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(outDir, `home-${lang}-${vw}x${vh}.png`) });
   // main menu → "Play" → new-game screen → "Start"
-  await page.locator('button.btn-gold-big').first().click();
+  await page.locator('[data-testid=play-offline]').click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(outDir, `newgame-${lang}-${vw}x${vh}.png`) });
   await page.locator('button.btn-gold-big').first().click();

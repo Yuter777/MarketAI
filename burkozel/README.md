@@ -92,7 +92,7 @@ GitHub'ga push qilinganda ham `.github/workflows/burkozel-android.yml` APK'ni yi
    ```
 4. Har yangi versiyada `android/app/build.gradle` ichida `versionCode` ni +1 qiling va `versionName` ni yangilang.
 
-Ilova ma'lumotlari: `applicationId uz.yuter.bura`, `versionCode 5`, `versionName 1.1.0`, `minSdk 24`, `targetSdk 36`,
+Ilova ma'lumotlari: `applicationId uz.yuter.bura`, `versionCode 6`, `versionName 1.1.1`, `minSdk 24`, `targetSdk 36`,
 `screenOrientation="portrait"`, status bar shaffof (notch/safe-area hisobga olinadi). Yagona ruxsat — `INTERNET`
 (faqat onlayn o'yin uchun; oflayn o'yin internetsiz ishlaydi).
 Ikonka va splash `assets/src/*.svg` dan yaratiladi: `npm run assets`.
@@ -100,7 +100,7 @@ Ikonka va splash `assets/src/*.svg` dan yaratiladi: `npm run assets`.
 ### Play Market'ga yuklash (qisqa)
 
 1. Play Console → **Create app** → nomi "Bura", til, "Game", "Free".
-2. **Release → Production (yoki Internal testing) → Create release** → `Bura-1.1.0-release.aab` ni yuklang. Play App Signing'ni yoqing.
+2. **Release → Production (yoki Internal testing) → Create release** → `Bura-1.1.1-release.aab` ni yuklang. Play App Signing'ni yoqing.
 3. Store listing: qisqa/to'liq tavsif, ikonka 512×512 (`assets/icon-only.png` dan), skrinshotlar (telefon, portret).
 4. **App content**: Privacy policy URL (oddiy sahifa yetarli: ilova shaxsiy ma'lumot yig'maydi; bulutga saqlash Google Play Games
    orqali), Ads: yo'q, Target audience, Data safety (ilova o'zi ma'lumot yig'maydi; Play Games saqlamalari Google tomonidan).

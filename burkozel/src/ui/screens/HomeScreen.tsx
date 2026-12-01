@@ -9,6 +9,7 @@ import { Avatar } from '../components/Avatar';
 import { CardFace } from '../components/Card';
 import { Coin } from '../components/Coin';
 import { Icon, type IconName } from '../components/Icon';
+import { ComputerIcon, PeopleOnlineIcon } from '../components/PlayMode';
 import { CLOTH_BG, NOISE_BG, TABLES } from '../theme';
 
 const LOGO = [makeCard(3, 8), makeCard(0, 8), makeCard(2, 8), makeCard(1, 8)];
@@ -76,23 +77,31 @@ export function HomeScreen() {
         </div>
 
         {/* buttons */}
-        <div className="mx-auto flex w-full max-w-[340px] flex-col gap-3 pb-4">
+        <div className="mx-auto flex w-full max-w-[360px] flex-col gap-3 pb-4">
           {canResume && (
-            <button type="button" className="btn-gold btn-gold-big w-full" onClick={resume}>
+            <button type="button" className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[14px] bg-black/30 px-3 text-[16px] font-black ring-2 ring-[#f5e04a]/80" onClick={resume}>
+              <Icon name="play" size={16} />
               {t('continue')}
+              <span className="text-[13px] font-bold text-white/65">· {t('continueSub')}</span>
             </button>
           )}
-          <button type="button" className={['btn-gold w-full', canResume ? '' : 'btn-gold-big'].join(' ')} onClick={() => setScreen('newGame')}>
-            {t('playBtn')}
-          </button>
-          <button
-            type="button"
-            className="relative flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-black/30 text-[18px] font-black text-white ring-1 ring-white/25"
+          <ModeCard
+            testId="play-offline"
+            className="btn-gold"
+            icon={<ComputerIcon size={28} />}
+            title={t('modeOfflineTitle')}
+            sub={t('modeOfflineSub')}
+            onClick={() => setScreen('newGame')}
+          />
+          <ModeCard
+            testId="play-online"
+            className="btn-online"
+            icon={<PeopleOnlineIcon size={30} />}
+            title={t('modeOnlineTitle')}
+            sub={t('modeOnlineSub')}
             onClick={() => setScreen('online')}
-          >
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
-            {t('onlineBtn')}
-          </button>
+            live
+          />
         </div>
 
         {/* shortcuts */}
@@ -108,6 +117,36 @@ export function HomeScreen() {
       </div>
       <HomeToast />
     </div>
+  );
+}
+
+/** A big menu card: icon in a circle, title, one line saying what it means. */
+function ModeCard({
+  icon,
+  title,
+  sub,
+  onClick,
+  className,
+  testId,
+  live = false,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  sub: string;
+  onClick: () => void;
+  className: string;
+  testId: string;
+  live?: boolean;
+}) {
+  return (
+    <button type="button" data-testid={testId} onClick={onClick} className={[className, 'flex w-full items-center gap-3 !px-3 py-2.5 text-left'].join(' ')}>
+      <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-black/15">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[21px] font-black leading-tight">{title}</span>
+        <span className="block text-[13px] font-bold leading-snug opacity-80">{sub}</span>
+      </span>
+      {live && <span className="mr-1 h-3 w-3 shrink-0 animate-pulse rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.9)]" />}
+    </button>
   );
 }
 

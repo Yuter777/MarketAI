@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
   });
   await page.goto(`${process.argv[2] || 'http://localhost:4173'}/?e2e&fast`);
   await page.waitForTimeout(500);
-  await page.locator('button.btn-gold-big').first().click();
+  await page.locator('[data-testid=play-offline]').click();
   await page.waitForTimeout(300);
   await page.locator('button.btn-gold-big').first().click();
   await page.waitForTimeout(300);

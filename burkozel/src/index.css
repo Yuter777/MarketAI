@@ -39,6 +39,20 @@ body {
 .btn-gold:active {
   transform: scale(0.96) translateY(1px);
 }
+.btn-online {
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 14px;
+  border: 2px solid #0b4d30;
+  background: linear-gradient(180deg, #45cf92 0%, #22a66c 55%, #138552 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 4px 10px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-weight: 900;
+  transition: transform 0.08s ease;
+}
+.btn-online:active {
+  transform: scale(0.96) translateY(1px);
+}
 .btn-gold-big {
   min-height: 60px;
   font-size: 22px;

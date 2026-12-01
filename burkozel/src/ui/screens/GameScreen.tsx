@@ -5,6 +5,7 @@ import { useT } from '../../i18n';
 import { comboKindForHuman, useGame } from '../../store/gameStore';
 import { useSettings } from '../../store/settings';
 import { Icon } from '../components/Icon';
+import { PlayModeTag } from '../components/PlayMode';
 import { DealOverlay, ComboBanner, GameOverLayer, PenaltyFloats, RoundEndLayer, TapToContinue } from '../game/Overlays';
 import { ExitDialog, HintDialog, RedealDialog } from '../game/Dialogs';
 import { DeckView } from '../game/DeckView';
@@ -64,6 +65,21 @@ export function GameScreen() {
             <button type="button" className="btn-ghost" aria-label={t('menu')} onClick={() => setExitDialog(true)}>
               <Icon name="menu" size={22} />
             </button>
+          </div>
+
+          {/* online or against the computer, where the table has room: 3 players — top middle;
+              2 players — under the menu button (the opponent's speech bubble opens on the left); 4 — under the sound button */}
+          <div
+            className="pointer-events-none absolute z-40"
+            style={
+              g.numSeats === 3
+                ? { left: '50%', top: L.top + 20, transform: 'translateX(-50%)' }
+                : g.numSeats === 2
+                  ? { right: 10, top: L.top + 62 }
+                  : { left: 10, top: L.top + 62 }
+            }
+          >
+            <PlayModeTag online={online} label={t(online ? 'badgeOnline' : 'badgeOffline')} />
           </div>
 
           {g.players.map((_, seat) =>
