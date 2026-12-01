@@ -1,19 +1,21 @@
 import { create } from 'zustand';
 import { suitOf } from '../engine/deck';
-import { IllegalMoveError, applyMove, bestPlay, comboCandidates, createGame, maxLeadCount } from '../engine/game';
-import { allSameSuit, findCover } from '../engine/rules';
+import { IllegalMoveError, applyMove, bestPlay, createGame, maxLeadCount } from '../engine/game';
 import type { Card, GameEvent, GameState, Move, Suit } from '../engine/types';
 import { type SayKind, type TKey, randomLine, translate } from '../i18n';
 import { api, sb, userId } from '../online/client';
 import { setSeatIdentities, type SeatIdentity } from '../online/identity';
 import { seatName } from '../ui/names';
 import { rememberLaunch } from '../ui/game/launch';
+import { autoSelection, humanTurn, playSelection } from './gameRules';
 import { playSound } from '../ui/sound';
 import { resolveTable } from '../ui/theme';
 import { rulesFrom, useSettings, type TableId } from './settings';
 import { useProfile } from './profile';
 import { useStats } from './stats';
 import { loadJson, removeKey, saveJson } from './storage';
+
+export { autoSelection, comboKindForHuman, humanTurn, playSelection } from './gameRules';
 
 export type Screen = 'home' | 'newGame' | 'profile' | 'settings' | 'rules' | 'game' | 'online' | 'room';
 /** Round intro: wait for a tap, then the deal animation, then play. */
@@ -152,39 +154,6 @@ function t(key: TKey, params?: Record<string, string | number>): string {
 
 function name(seat: number): string {
   return seatName(seat, useSettings.getState().lang);
-}
-
-function humanTurn(g: GameState): boolean {
-  return (g.phase === 'lead' || g.phase === 'follow') && g.turn === HUMAN && g.active[HUMAN];
-}
-
-/**
- * Cards picked for the human automatically — only when there is nothing to choose:
- * a Bura on offer → the whole hand; leading with nothing but trumps → all of them;
- * answering when the whole hand has to go (e.g. against a Bura) → all of it.
- * Otherwise nothing is suggested — the player chooses.
- */
-export function autoSelection(g: GameState): Card[] {
-  const hand = g.hands[HUMAN];
-  if (comboKindForHuman(g)) return hand.slice();
-  if (!humanTurn(g)) return [];
-  if (g.phase === 'lead') {
-    const allTrumps = hand.length >= 2 && hand.every((c) => suitOf(c) === g.trump);
-    return allTrumps && hand.length <= maxLeadCount(g) ? hand.slice() : [];
-  }
-  return g.trick && g.trick.count === hand.length ? hand.slice() : [];
-}
-
-/** Play `cards` for the human: a lead, or (when answering) beat if they can, else throw them. */
-function playSelection(game: GameState, cards: Card[], play: (m: Move) => boolean): boolean {
-  if (game.phase === 'lead') {
-    if (cards.length >= 1 && cards.length <= maxLeadCount(game) && allSameSuit(cards)) return play({ type: 'lead', player: HUMAN, cards });
-    return false;
-  }
-  const trick = game.trick!;
-  if (cards.length !== trick.count) return false;
-  const canBeat = findCover(bestPlay(trick).cards, cards, game.trump) !== null;
-  return play({ type: canBeat ? 'beat' : 'discard', player: HUMAN, cards });
 }
 
 export const useGame = create<GameStore>((set, get) => {
@@ -543,11 +512,6 @@ export async function refreshOnline(get: () => { online: OnlineMatch | null; rec
   if (data) get().receiveOnline(data as OnlineView);
 }
 
-/** Pre-select the human's combination cards when the combo window opens on them. */
-export function comboKindForHuman(g: GameState): string | null {
-  if (g.phase !== 'combo' || g.turn !== HUMAN) return null;
-  return comboCandidates(g, g.comboLeader).find((c) => c.player === HUMAN)?.kind ?? null;
-}
 
 type Get = () => GameStore;
 type Set = (partial: Partial<GameStore> | ((s: GameStore) => Partial<GameStore>)) => void;

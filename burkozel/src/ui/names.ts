@@ -1,5 +1,5 @@
 import type { GameState } from '../engine/types';
-import { type Lang, translate } from '../i18n';
+import { type Lang, translate } from '../i18n/dicts';
 import { seatIdentity } from '../online/identity';
 
 export function seatName(seat: number, lang: Lang): string {

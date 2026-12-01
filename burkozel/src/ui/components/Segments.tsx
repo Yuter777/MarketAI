@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { MODE_ICON_PATHS } from '../modeIcons';
 
 /** Red tick shown on the chosen option. */
 export function Check() {
@@ -33,11 +34,9 @@ export function Segments<T extends string | number>({ value, options, onChange }
 }
 
 /** Line icons for the game modes (create-game tiles, lobby rows). */
-export const MODE_ICONS: Record<string, ReactNode> = {
-  trumpChange: <path d="M7 7h10l-3-3M17 17H7l3 3M17 7v4M7 17v-4" />,
-  buraWinsRound: <path d="M4 18h16l-2-10-4 4-2-6-2 6-4-4z" />,
-  redeal: <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />,
-};
+export const MODE_ICONS: Record<string, ReactNode> = Object.fromEntries(
+  Object.entries(MODE_ICON_PATHS).map(([k, d]) => [k, <path key={k} d={d} />]),
+);
 
 
 /** A mode icon at any size. */

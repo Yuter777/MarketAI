@@ -1,4 +1,4 @@
-import type { TableChoice, TableId } from '../store/settings';
+import type { TableChoice, TableId } from '../store/settingsData';
 
 /** Table felts. #1 is the default dark teal; "random" picks one per game. */
 export const TABLES: Record<TableId, string> = {

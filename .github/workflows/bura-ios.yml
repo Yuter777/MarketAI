@@ -1,7 +1,7 @@
 name: Bura iOS
 
-# Builds the iPhone app on a Mac: runs it in the iOS Simulator (screenshots) and
-# packs an unsigned .ipa to install with Sideloadly / AltStore / Xcode.
+# Builds the iPhone app on a Mac: packs an unsigned .ipa (install with Sideloadly /
+# AltStore / Xcode) and plays it in the iOS Simulator with a UI test (screenshots).
 on:
   push:
     paths:
@@ -37,8 +37,6 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build | tail -25
-      - name: Run in the iOS Simulator
-        run: bash scripts/ios-sim-check.sh build/sim/Build/Products/Debug-iphonesimulator/App.app build/screens
       - name: Build for iPhone (unsigned) and pack the .ipa
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
@@ -48,10 +46,15 @@ jobs:
           cp -R build/Bura.xcarchive/Products/Applications/App.app build/ipa/Payload/
           (cd build/ipa && zip -qry ../Bura-unsigned.ipa Payload)
           ls -la build/Bura-unsigned.ipa
+      - name: Install XcodeGen (for the UI test project)
+        run: HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+      - name: Play it in the iOS Simulator (real taps)
+        run: bash scripts/ios-sim-check.sh build/sim/Build/Products/Debug-iphonesimulator/App.app build/screens
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: bura-ios
           path: |
             burkozel/build/Bura-unsigned.ipa
-            burkozel/build/screens/*.png
+            burkozel/build/screens/
+            burkozel/build/uitest.log

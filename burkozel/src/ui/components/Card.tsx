@@ -1,31 +1,9 @@
 import { memo } from 'react';
 import type { Card as CardT } from '../../engine/types';
 import { useSettings, type CardBackStyle } from '../../store/settings';
+import { backSrc, cardSrc } from '../cardArt';
 
-/**
- * Card art: the public-domain / CC0 deck the user supplied ("Public Domain and
- * CC0 Playing Cards"), resized to WebP in public/cards. File name = engine card
- * index (suit * 9 + rank), backs are back-blue / back-red.
- */
-const BASE = `${import.meta.env.BASE_URL}cards/`;
-
-export function cardSrc(card: CardT): string {
-  return `${BASE}${card}.webp`;
-}
-
-export function backSrc(style: CardBackStyle): string {
-  return `${BASE}back-${style}.webp`;
-}
-
-/** Warm the image cache so cards never pop in mid-animation. */
-export function preloadCards(): void {
-  const all = [...Array.from({ length: 36 }, (_, i) => cardSrc(i)), backSrc('blue'), backSrc('red')];
-  for (const src of all) {
-    const img = new Image();
-    img.decoding = 'async';
-    img.src = src;
-  }
-}
+export { backSrc, cardSrc, preloadCards } from '../cardArt';
 
 const imgStyle = (width: number): React.CSSProperties => ({
   width,
