@@ -20,6 +20,10 @@ interface PlayGamesPlugin {
 
 const PlayGames = registerPlugin<PlayGamesPlugin>('PlayGames');
 
+function isAndroid(): boolean {
+  return Capacitor.getPlatform() === 'android';
+}
+
 /** Keys of the game's own local saves that travel with the profile. */
 const GAME_SAVE_KEY = 'burkozel.save.v2';
 const STATS_KEY = 'burkozel.stats.v1';
@@ -69,14 +73,15 @@ function adopt(remote: CloudPayload): boolean {
 }
 
 export const useCloud = create<CloudStore>((set, get) => ({
-  status: Capacitor.isNativePlatform() ? 'signedOut' : 'web',
+  // Cloud save goes through Google Play Games, so it exists only in the Android app.
+  status: isAndroid() ? 'signedOut' : 'web',
   player: null,
   lastSync: loadJson<number | null>('bura.cloud.lastSync', null),
   error: null,
 
   /** On start: if this phone was connected before, sign in quietly and pull a newer copy. */
   init: async () => {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!isAndroid()) return;
     try {
       const st = await PlayGames.status();
       if (!st.configured) {
@@ -95,7 +100,7 @@ export const useCloud = create<CloudStore>((set, get) => ({
   },
 
   connect: async () => {
-    if (!Capacitor.isNativePlatform()) return 'failed';
+    if (!isAndroid()) return 'failed';
     set({ status: 'busy', error: null });
     try {
       const st = await PlayGames.status();
@@ -119,7 +124,7 @@ export const useCloud = create<CloudStore>((set, get) => ({
   },
 
   push: async () => {
-    if (!Capacitor.isNativePlatform() || !loadJson<boolean>(CONNECTED_KEY, false)) return false;
+    if (!isAndroid() || !loadJson<boolean>(CONNECTED_KEY, false)) return false;
     try {
       await PlayGames.save({ data: JSON.stringify(payload()) });
       const now = Date.now();
