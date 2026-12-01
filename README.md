@@ -65,3 +65,7 @@ git push -u origin main
 - **Basic** (49,000 so'm/oy): 200 ta mahsulot  
 - **Pro** (99,000 so'm/oy): Cheksiz + analytics
 # MarketAI
+
+## Burkozyol (Android karta o'yini)
+
+Repoda alohida loyiha: [`burkozel/`](burkozel/README.md) — Play Market uchun offlayn Burkozyol o'yini (React + Capacitor).

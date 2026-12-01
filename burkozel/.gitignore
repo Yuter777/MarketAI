@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.keystore
+*.jks
+keystore.properties
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/app/release/
+.DS_Store
+*.tsbuildinfo
+server/api/engine.js
+server/dist/
+web-dist/
+build/

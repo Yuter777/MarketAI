@@ -1,0 +1,42 @@
+# A small Xcode project (generated with XcodeGen on the Mac runner) whose UI test
+# drives the installed Bura app with real taps in the iOS Simulator.
+name: BuraUITests
+options:
+  bundleIdPrefix: uz.yuter.uitest
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    SWIFT_VERSION: "5.0"
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  Host:
+    type: application
+    platform: iOS
+    sources: [Host]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uz.yuter.uitest.host
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  BuraUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [BuraUITests]
+    dependencies:
+      - target: Host
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uz.yuter.uitest.tests
+        TEST_TARGET_NAME: Host
+schemes:
+  BuraUITests:
+    build:
+      targets:
+        Host: all
+        BuraUITests: [test]
+    test:
+      targets:
+        - BuraUITests
