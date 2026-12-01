@@ -12,3 +12,5 @@ android/app/release/
 *.tsbuildinfo
 server/api/engine.js
 server/dist/
+web-dist/
+build/
