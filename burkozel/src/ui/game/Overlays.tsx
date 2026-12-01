@@ -1,3 +1,4 @@
+import { useSecondsLeft } from './Countdown';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { seatsFrom } from '../../engine/game';
@@ -106,6 +107,12 @@ export function TapToContinue({ L, silent = false }: { L: TableLayout; silent?: 
   );
 }
 
+function NextRoundIn({ until }: { until: number }) {
+  const t = useT();
+  const s = useSecondsLeft(until);
+  return <div className="text-center text-[16px] font-black text-white/75">{t('nextRoundIn', { n: s })}</div>;
+}
+
 /** "+4", "+6" rising from each player's penalty number at the end of a round. */
 export function PenaltyFloats({ g, L }: { g: GameState; L: TableLayout }) {
   const r = g.roundResult;
@@ -143,6 +150,8 @@ export function RoundEndLayer({ g, L }: { g: GameState; L: TableLayout }) {
   const play = useGame((s) => s.play);
   const newGame = useGame((s) => s.newGame);
   const leave = useGame((s) => s.leaveToMenu);
+  const online = useGame((s) => s.online);
+  const leaveOnline = useGame((s) => s.leaveOnline);
   const round = g.roundResult?.round;
   const [ended, setEnded] = useState(false);
   useEffect(() => {
@@ -158,8 +167,20 @@ export function RoundEndLayer({ g, L }: { g: GameState; L: TableLayout }) {
   if (!g.roundResult || (g.phase !== 'roundEnd' && g.phase !== 'gameOver')) return null;
   // At the very end the summary shows until the game-over screen takes over.
   if (g.phase === 'gameOver') return ended ? null : <RoundSummary key={round} g={g} L={L} />;
-  if (!g.active[HUMAN]) return <RoundSummary key={round} g={g} L={L} />;
   const humanOut = g.teams[g.players[HUMAN].team].out;
+  if (online) {
+    // online the server deals the next round by itself after a short pause
+    const footer = !ready ? null : humanOut ? (
+      <div className="flex flex-col items-center gap-2">
+        <div className="text-center text-[16px] font-black text-rose-200">{t('youOut')}</div>
+        <GoldButton onClick={leaveOnline}>{t('backToLobby')}</GoldButton>
+      </div>
+    ) : (
+      <NextRoundIn until={online.deadlineAt} />
+    );
+    return <RoundSummary key={round} g={g} L={L} footer={footer} />;
+  }
+  if (!g.active[HUMAN]) return <RoundSummary key={round} g={g} L={L} />;
   const footer = !ready ? null : humanOut ? (
     <div className="flex flex-col items-center gap-2">
       <div className="text-center text-[16px] font-black text-rose-200">{t('youOut')}</div>
@@ -227,6 +248,8 @@ export function GameOverLayer({ g, L }: { g: GameState; L: TableLayout }) {
   const lang = useSettings((s) => s.lang);
   const newGame = useGame((s) => s.newGame);
   const setScreen = useGame((s) => s.setScreen);
+  const online = useGame((s) => !!s.online);
+  const leaveOnline = useGame((s) => s.leaveOnline);
   const [show, setShow] = useState(false);
   useEffect(() => {
     if (g.phase !== 'gameOver') return;
@@ -247,8 +270,14 @@ export function GameOverLayer({ g, L }: { g: GameState; L: TableLayout }) {
         {g.winnerTeam >= 0 && <div className="text-lg font-bold text-white/85">{t('winnerIs', { name: teamName(g, g.winnerTeam, lang) })}</div>}
         <FinalStandings g={g} width={Math.min(L.w - 32, 400)} />
         <div className="mt-1 flex gap-3">
-          <GoldButton onClick={newGame}>{t('playAgain')}</GoldButton>
-          <GoldButton onClick={() => setScreen('home')}>{t('menu')}</GoldButton>
+          {online ? (
+            <GoldButton onClick={leaveOnline}>{t('backToLobby')}</GoldButton>
+          ) : (
+            <>
+              <GoldButton onClick={newGame}>{t('playAgain')}</GoldButton>
+              <GoldButton onClick={() => setScreen('home')}>{t('menu')}</GoldButton>
+            </>
+          )}
         </div>
       </div>
     </motion.div>

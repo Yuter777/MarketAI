@@ -1,0 +1,30 @@
+# Bura online server
+
+Supabase project **bura-online** (`mvtgslsuepyahhyhlytt`, Frankfurt, free plan).
+
+| Part | What it does |
+|---|---|
+| `migrations/` | Tables: `profiles` (nick, avatar, free coins), `rooms` (lobby), `room_secrets` (hashed passwords), `games` (full game with every card — server only), `seat_views` (each player's own view). Row-level security: a player reads only their profile and their own view; rooms are public to signed-in players. |
+| `api/index.ts` | The one Edge Function (`api`, deployed with `verify_jwt = false`; it checks the caller's token itself). Actions: `guest`, `me`, `profile`, `link`, `gift`, `create`, `join`, `leave`, `start`, `quick`, `move`, `tick`. |
+| `engine-entry.ts` | The game engine bundled for the function (`npm run build:server` → `api/engine.js`), so the server runs exactly the app's rules. |
+
+How a game runs: the server applies every move with the engine, then writes one
+`seat_views` row per player (`src/engine/online.ts`: other hands, the deck, other
+players' face-down throws and the hidden last card are replaced by placeholders;
+seats are turned so the reader is seat 0). Phones get the rows by realtime.
+Each state has a deadline; when it passes, any phone at the table calls `tick`
+and the server takes the step (computer player's move, collecting a trick, next
+round, or a move for a player who waited 30 s). Optimistic version checks make
+sure only one step happens.
+
+Coins are free: 1000 to start, a daily gift (+300, or a refill to 1000 when below
+200). All players' bets go into the pot; the winner (both partners in 2×2) gets it.
+
+Deploy after changing the function or the engine:
+
+    npm run build:server
+    supabase functions deploy api --project-ref mvtgslsuepyahhyhlytt --no-verify-jwt   # from server/ with api/index.ts + api/engine.js
+
+End-to-end check against the live server (guests play a whole game):
+
+    NODE_USE_ENV_PROXY=1 npx tsx scripts/online-sim.ts 2 100

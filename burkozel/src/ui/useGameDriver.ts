@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { currentActor } from '../engine/game';
+import { useOnlineSync } from '../online/useOnlineSync';
 import { requestAiMove } from '../store/aiRunner';
 import { useGame } from '../store/gameStore';
 import { useSettings } from '../store/settings';
@@ -22,8 +23,13 @@ export function useGameDriver(): void {
   const hintSeen = useSettings((s) => s.hintSeen);
   const speed = useSettings((s) => s.speed);
 
+  const online = useGame((s) => !!s.online);
+  useOnlineSync();
+
   useEffect(() => {
     const { game, play } = useGame.getState();
+    // Online the server plays the computer players and moves the game on.
+    if (online) return;
     // Everything waits while a dialog is open (leave? / first-game hint).
     if (!game || screen !== 'game' || exitDialog || intro !== 'done' || !hintSeen) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -55,5 +61,5 @@ export function useGameDriver(): void {
       cancelled = true;
       timers.forEach(clearTimeout);
     };
-  }, [version, screen, exitDialog, intro, level, collect, hintSeen, speed]);
+  }, [version, screen, exitDialog, intro, level, collect, hintSeen, speed, online]);
 }

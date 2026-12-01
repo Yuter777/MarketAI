@@ -65,8 +65,9 @@ export function humanTally(g: GameState): { tricks: number; known: number; hidde
   let known = 0;
   let hidden = false;
   for (const c of g.taken[HUMAN]) {
-    const owner = g.discardOwner[c];
-    if (owner >= 0 && owner !== HUMAN) hidden = true;
+    // ids ≥ 36 are placeholders for cards an online player may not see
+    const owner = c < 36 ? g.discardOwner[c] : -1;
+    if (c >= 36 || (owner >= 0 && owner !== HUMAN)) hidden = true;
     else known += cardPoints(c);
   }
   return { tricks: g.tricksWon[HUMAN], known, hidden };

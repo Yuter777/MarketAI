@@ -1,8 +1,12 @@
 import type { GameState } from '../engine/types';
 import { type Lang, translate } from '../i18n';
+import { seatIdentity } from '../online/identity';
 
 export function seatName(seat: number, lang: Lang): string {
   if (seat === 0) return translate(lang, 'you');
+  // online: the other players' own names (bots keep the usual computer names)
+  const online = seatIdentity(seat);
+  if (online?.nick) return online.nick;
   const bots = translate(lang, 'botNames').split(',');
   return bots[(seat - 1) % bots.length];
 }

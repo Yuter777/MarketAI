@@ -3,44 +3,8 @@ import type { AiLevel, Mode } from '../../engine/types';
 import { useT, type TKey } from '../../i18n';
 import { useGame } from '../../store/gameStore';
 import { PENALTY_LIMITS, useSettings, type AppSettings, type PenaltyLimit, type Speed } from '../../store/settings';
+import { Check, MODE_ICONS, Segments } from '../components/Segments';
 import { ScreenShell } from '../components/ScreenShell';
-
-function Check() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 12.5l5 5L20 6.5" fill="none" stroke="#e0313b" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/** White pill bar with one choice ticked (like a segmented control). */
-function Segments<T extends string | number>({ value, options, onChange }: { value: T; options: { v: T; label: ReactNode }[]; onChange: (v: T) => void }) {
-  return (
-    <div className="flex overflow-hidden rounded-2xl bg-white/95 shadow-md">
-      {options.map((o, i) => (
-        <button
-          key={o.v}
-          type="button"
-          onClick={() => onChange(o.v)}
-          className={[
-            'flex min-h-[48px] flex-1 items-center justify-center gap-1 text-[18px] font-black',
-            value === o.v ? 'bg-white text-[#1e4f8a]' : 'bg-[#e7eef7] text-[#5b7aa3]',
-            i > 0 ? 'border-l border-[#c9d6e6]' : '',
-          ].join(' ')}
-        >
-          {o.label}
-          {value === o.v && <Check />}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-const MODE_ICONS: Record<string, ReactNode> = {
-  trumpChange: <path d="M7 7h10l-3-3M17 17H7l3 3M17 7v4M7 17v-4" />,
-  buraWinsRound: <path d="M4 18h16l-2-10-4 4-2-6-2 6-4-4z" />,
-  redeal: <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />,
-};
 
 type ModeKey = 'trumpChange' | 'buraWinsRound' | 'redeal';
 const MODES: { key: ModeKey; label: TKey }[] = [

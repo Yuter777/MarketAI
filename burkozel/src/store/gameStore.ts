@@ -4,6 +4,8 @@ import { IllegalMoveError, applyMove, bestPlay, comboCandidates, createGame, max
 import { allSameSuit, findCover } from '../engine/rules';
 import type { Card, GameEvent, GameState, Move, Suit } from '../engine/types';
 import { type SayKind, type TKey, randomLine, translate } from '../i18n';
+import { api, sb, userId } from '../online/client';
+import { setSeatIdentities, type SeatIdentity } from '../online/identity';
 import { seatName } from '../ui/names';
 import { rememberLaunch } from '../ui/game/launch';
 import { playSound } from '../ui/sound';
@@ -13,7 +15,7 @@ import { useProfile } from './profile';
 import { useStats } from './stats';
 import { loadJson, removeKey, saveJson } from './storage';
 
-export type Screen = 'home' | 'newGame' | 'profile' | 'settings' | 'rules' | 'game';
+export type Screen = 'home' | 'newGame' | 'profile' | 'settings' | 'rules' | 'game' | 'online' | 'room';
 /** Round intro: wait for a tap, then the deal animation, then play. */
 export type Intro = 'tap' | 'dealing' | 'done';
 
@@ -36,6 +38,26 @@ interface SaveData {
 const SAVE_KEY = 'burkozel.save.v2';
 const HUMAN = 0;
 
+/** An online game being shown: the server decides, this phone shows its own view. */
+export interface OnlineMatch {
+  roomId: string;
+  gameId: string;
+  /** Last view version shown. */
+  version: number;
+  /** When (local clock, ms) the server will take the next step if nobody moves. */
+  deadlineAt: number;
+  /** A move of ours is on its way to the server. */
+  sending: boolean;
+}
+
+/** A row of `seat_views` as the server writes it. */
+export interface OnlineView {
+  version: number;
+  deadline: string;
+  updated_at: string;
+  view: GameState;
+}
+
 interface GameStore {
   screen: Screen;
   game: GameState | null;
@@ -52,7 +74,15 @@ interface GameStore {
   resultRecorded: boolean;
   /** Increments on every applied move, so async AI answers for stale states are dropped. */
   version: number;
+  /** Set while an online game is on the table. */
+  online: OnlineMatch | null;
   setScreen: (s: Screen) => void;
+  /** Open an online game (identities: who sits where, seat 0 = this player). */
+  startOnline: (roomId: string, gameId: string, identities: SeatIdentity[]) => void;
+  /** A newer view of the online game arrived. */
+  receiveOnline: (row: OnlineView) => void;
+  /** Leave the online table (a bot finishes the game for us) and go back to the lobby. */
+  leaveOnline: () => void;
   newGame: () => void;
   hasSave: () => boolean;
   resume: () => void;
@@ -73,6 +103,8 @@ interface GameStore {
 }
 
 let ids = 1;
+/** Online: a view that arrived during the deal animation, shown right after it. */
+let heldView: OnlineView | null = null;
 
 function loadSave(): SaveData | null {
   const s = loadJson<SaveData | null>(SAVE_KEY, null);
@@ -184,8 +216,81 @@ export const useGame = create<GameStore>((set, get) => {
     aboutOpen: false,
     resultRecorded: false,
     version: 0,
+    online: null,
 
     setScreen: (screen) => set({ screen }),
+
+    startOnline: (roomId, gameId, identities) => {
+      heldView = null;
+      setSeatIdentities(identities);
+      setOnlineBots(identities.map((i) => !!i.bot));
+      set((s) => ({
+        online: { roomId, gameId, version: -1, deadlineAt: Date.now() + 30_000, sending: false },
+        game: null,
+        intro: 'done',
+        selected: [],
+        toast: null,
+        banner: null,
+        bubbles: {},
+        screen: 'game',
+        resultRecorded: false,
+        exitDialog: false,
+        tableId: 1,
+        version: s.version + 1,
+      }));
+    },
+
+    receiveOnline: (row) => {
+      const st = get();
+      const on = st.online;
+      if (!on || !row?.view || row.version <= on.version) return;
+      const prev = st.game;
+      const next = row.view;
+      // While the cards are being dealt, later moves wait until the deal animation ends.
+      if (st.intro === 'dealing' && prev && prev.round === next.round && !next.events.some((e) => e.type === 'redeal')) {
+        if (!heldView || heldView.version < row.version) heldView = row;
+        return;
+      }
+      const sound = useSettings.getState().sound;
+      // a card (set) went onto the table
+      const plays = (g: GameState | null) => (g?.trick ? g.trick.plays.length : 0);
+      if (prev && next.trick && (plays(next) > plays(prev) || (prev.trick === null && plays(next) > 0))) {
+        playSound('card', sound);
+        const last = next.trick.plays[next.trick.plays.length - 1];
+        if (last.player !== HUMAN && seatIdentityIsBot(last.player)) say(last.player, last.kind === 'lead' ? 'lead' : last.kind === 'beat' ? 'beat' : 'discard', 0.4);
+      }
+      let resultRecorded = st.resultRecorded;
+      if (prev) for (const ev of next.events) handleEvent(ev, next, get, set, sound);
+      if (prev && (next.phase === 'roundEnd' || next.phase === 'gameOver') && prev.phase !== 'roundEnd' && prev.phase !== 'gameOver') {
+        const r = next.roundResult;
+        if (r && prev.active[HUMAN]) recordRoundProgress(next);
+        if (!resultRecorded && next.phase === 'gameOver') {
+          const won = next.winnerTeam === next.players[HUMAN].team;
+          recordGameProgress(next, won);
+          setTimeout(() => playSound(won ? 'win' : 'lose', sound), 900);
+          resultRecorded = true;
+        }
+      }
+      // new cards on the table (first view, next round, redeal) play the deal animation
+      let intro: Intro = st.intro;
+      if (!prev || prev.round !== next.round || next.events.some((e) => e.type === 'redeal')) intro = 'dealing';
+      const deadlineAt = Date.now() + Math.max(0, Date.parse(row.deadline) - Date.parse(row.updated_at));
+      set((s) => ({
+        game: next,
+        selected: intro === 'done' ? autoSelection(next) : [],
+        resultRecorded,
+        intro,
+        version: s.version + 1,
+        online: { ...on, version: row.version, deadlineAt, sending: false },
+      }));
+    },
+
+    leaveOnline: () => {
+      const on = get().online;
+      if (on) void api('leave', { roomId: on.roomId }).catch(() => {});
+      setSeatIdentities(null);
+      set({ online: null, game: null, screen: 'online', exitDialog: false, selected: [] });
+    },
 
     newGame: () => {
       const settings = useSettings.getState();
@@ -294,8 +399,9 @@ export const useGame = create<GameStore>((set, get) => {
     },
 
     tapScreen: () => {
-      const { game, intro } = get();
+      const { game, intro, online } = get();
       if (!game) return;
+      if (online) return; // online the server moves the game on by itself
       if (intro === 'tap') {
         set({ intro: 'dealing' });
         playSound('deal', useSettings.getState().sound);
@@ -310,12 +416,39 @@ export const useGame = create<GameStore>((set, get) => {
 
     finishDeal: () => {
       set((s) => ({ intro: 'done', selected: s.game ? autoSelection(s.game) : [], version: s.version + 1 }));
+      const held = heldView;
+      heldView = null;
+      if (held && get().online) get().receiveOnline(held);
     },
 
     play: (move) => {
       const game = get().game;
       if (!game) return false;
       if ('player' in move && move.player === HUMAN) rememberLaunch(game.hands[HUMAN]);
+      const on = get().online;
+      if (on) {
+        // Online: check it here first (instant feedback), then let the server decide.
+        if (!('player' in move) || move.player !== HUMAN || on.sending) return false;
+        try {
+          applyMove(game, move);
+        } catch (e) {
+          if (e instanceof IllegalMoveError) {
+            shake();
+            return false;
+          }
+          throw e;
+        }
+        set({ online: { ...on, sending: true } });
+        api('move', { gameId: on.gameId, move })
+          .then(() => refreshOnline(get))
+          .catch(() => {
+            const cur = get().online;
+            if (cur) set({ online: { ...cur, sending: false } });
+            shake();
+            void refreshOnline(get);
+          });
+        return true;
+      }
       let next: GameState;
       try {
         next = applyMove(game, move);
@@ -379,6 +512,10 @@ export const useGame = create<GameStore>((set, get) => {
     setAbout: (aboutOpen) => set({ aboutOpen }),
 
     leaveToMenu: () => {
+      if (get().online) {
+        get().leaveOnline();
+        return;
+      }
       const { game, resultRecorded, tableId } = get();
       pendingSave = null;
       persistGame(game, resultRecorded, tableId);
@@ -386,6 +523,25 @@ export const useGame = create<GameStore>((set, get) => {
     },
   };
 });
+
+function seatIdentityIsBot(seat: number): boolean {
+  return !!onlineSeatsBot[seat];
+}
+/** Which seats of the online game are computer players (seat 0 = this player). */
+let onlineSeatsBot: boolean[] = [];
+export function setOnlineBots(bots: boolean[]): void {
+  onlineSeatsBot = bots;
+}
+
+/** Fetch this player's latest view of the online game (realtime may miss an update). */
+export async function refreshOnline(get: () => { online: OnlineMatch | null; receiveOnline: (row: OnlineView) => void } = useGame.getState): Promise<void> {
+  const on = get().online;
+  if (!on) return;
+  const uid = await userId();
+  if (!uid) return;
+  const { data } = await sb().from('seat_views').select('version, deadline, updated_at, view').eq('game_id', on.gameId).eq('user_id', uid).maybeSingle();
+  if (data) get().receiveOnline(data as OnlineView);
+}
 
 /** Pre-select the human's combination cards when the combo window opens on them. */
 export function comboKindForHuman(g: GameState): string | null {

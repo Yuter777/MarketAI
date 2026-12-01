@@ -213,3 +213,29 @@ body {
     opacity: 0;
   }
 }
+
+/* Bet slider on the online "create" tab */
+.stake-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  outline: none;
+}
+.stake-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #f4f6f9;
+  border: 3px solid #f5e04a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.stake-range::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #f4f6f9;
+  border: 3px solid #f5e04a;
+}

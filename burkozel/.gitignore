@@ -10,3 +10,5 @@ android/local.properties
 android/app/release/
 .DS_Store
 *.tsbuildinfo
+server/api/engine.js
+server/dist/

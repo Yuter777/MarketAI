@@ -5,6 +5,7 @@ import { comboKindForHuman, useGame } from '../../store/gameStore';
 import { useSettings } from '../../store/settings';
 import type { TableLayout } from '../layout';
 import { seatName } from '../names';
+import { useSecondsLeft } from './Countdown';
 import { HUMAN, humanTally, isHumanTurn, trickComposition, trickIsOurs } from './logic';
 
 const HIDDEN = '▒';
@@ -22,9 +23,16 @@ export function InfoPanel({ g, L, thinkingSeat }: { g: GameState; L: TableLayout
   const ours = trickIsOurs(g);
   const r = L.info;
 
+  const deadlineAt = useGame((s) => s.online?.deadlineAt ?? 0);
   let left: React.ReactNode = null;
   if (combo) left = <span className="text-amber-200">{t(`combo_${combo}` as TKey)}!</span>;
-  else if (myTurn) left = <span className="whitespace-nowrap rounded-md bg-white px-1.5 py-0.5 text-[13px] text-[#1d3557]">{t('yourTurn')}</span>;
+  else if (myTurn)
+    left = (
+      <span className="whitespace-nowrap rounded-md bg-white px-1.5 py-0.5 text-[13px] text-[#1d3557]">
+        {t('yourTurn')}
+        {deadlineAt > 0 && <TurnSeconds until={deadlineAt} />}
+      </span>
+    );
   else if (thinkingSeat > 0) left = <span className="text-white/55">{t('thinking', { name: seatName(thinkingSeat, lang) })}</span>;
 
   let center: React.ReactNode = null;
@@ -68,4 +76,11 @@ export function InfoPanel({ g, L, thinkingSeat }: { g: GameState; L: TableLayout
       </div>
     </div>
   );
+}
+
+/** Online: seconds left to move (the computer moves for a player who waits too long). */
+function TurnSeconds({ until }: { until: number }) {
+  const s = useSecondsLeft(until);
+  if (s > 20) return null;
+  return <span className={['ml-1 font-black tabular-nums', s <= 5 ? 'text-rose-600' : 'text-[#1d3557]/70'].join(' ')}>{s}</span>;
 }

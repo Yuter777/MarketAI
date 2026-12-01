@@ -92,15 +92,15 @@ GitHub'ga push qilinganda ham `.github/workflows/burkozel-android.yml` APK'ni yi
    ```
 4. Har yangi versiyada `android/app/build.gradle` ichida `versionCode` ni +1 qiling va `versionName` ni yangilang.
 
-Ilova ma'lumotlari: `applicationId uz.yuter.bura`, `versionCode 4`, `versionName 1.0.3`, `minSdk 24`, `targetSdk 36`,
-`screenOrientation="portrait"`, status bar shaffof (notch/safe-area hisobga olinadi), hech qanday ruxsat (permission)
-so'ramaydi, internet ishlatmaydi.
+Ilova ma'lumotlari: `applicationId uz.yuter.bura`, `versionCode 5`, `versionName 1.1.0`, `minSdk 24`, `targetSdk 36`,
+`screenOrientation="portrait"`, status bar shaffof (notch/safe-area hisobga olinadi). Yagona ruxsat — `INTERNET`
+(faqat onlayn o'yin uchun; oflayn o'yin internetsiz ishlaydi).
 Ikonka va splash `assets/src/*.svg` dan yaratiladi: `npm run assets`.
 
 ### Play Market'ga yuklash (qisqa)
 
 1. Play Console → **Create app** → nomi "Bura", til, "Game", "Free".
-2. **Release → Production (yoki Internal testing) → Create release** → `Bura-1.0.3-release.aab` ni yuklang. Play App Signing'ni yoqing.
+2. **Release → Production (yoki Internal testing) → Create release** → `Bura-1.1.0-release.aab` ni yuklang. Play App Signing'ni yoqing.
 3. Store listing: qisqa/to'liq tavsif, ikonka 512×512 (`assets/icon-only.png` dan), skrinshotlar (telefon, portret).
 4. **App content**: Privacy policy URL (oddiy sahifa yetarli: ilova shaxsiy ma'lumot yig'maydi; bulutga saqlash Google Play Games
    orqali), Ads: yo'q, Target audience, Data safety (ilova o'zi ma'lumot yig'maydi; Play Games saqlamalari Google tomonidan).
@@ -122,6 +122,30 @@ Ilova ichida tayyor (`PlayGamesPlugin.java`, `src/store/cloud.ts`). Faqat Play C
 
 O'yinchi: Profil → **Google Play bilan ulanish**. Ulangach, har o'zgarishdan bir necha soniya keyin va ilova fonga o'tganda
 saqlanadi; boshqa telefonda ulanganda yangiroq nusxa yuklanadi.
+
+## Onlayn o'yin
+
+Bosh menyuda **ONLINE** → Durak uslubidagi lobbi (pastda: Profil · Ochiq · Shaxsiy · Yaratish):
+
+- **Kirish:** forma yo'q — birinchi marta telefon uchun mehmon akkaunt ochiladi. Profil bo'limida email + parol
+  bog'lansa, shu akkaunt (tangalar bilan) boshqa telefondan "Kirish" orqali davom etadi.
+- **Tangalar bepul** (reklama ham, xarid ham yo'q): boshida 1000, har kuni sovg'a (+300, 200 dan kam bo'lsa 1000 gacha
+  to'ldiriladi). Har o'yinchi stavka tikadi, bank g'olibga (2×2 da ikkala sherikka) ketadi.
+- **Ochiq / Shaxsiy:** kutayotgan stollar ro'yxati (ismlar, stavka, 1/3 joylar, rejim belgilari); shaxsiy stollar parol bilan.
+  **Tez o'yin** — mos ochiq stolga o'tiradi yoki yangisini ochadi.
+- **Yaratish:** stavka (bepul … 100K), o'yinchilar 2/3/4/2×2, 12 yoki 24 jarima, rejimlar, ixtiyoriy parol.
+- **Kutish xonasi:** joylar to'lishi bilan o'yin boshlanadi; stol egasi "Kompyuter bilan boshlash" bilan bo'sh joylarga
+  kompyuter qo'yishi mumkin.
+- **O'yin:** stol, kartalar va animatsiyalar oflayndagi bilan bir xil. Har yurishga 30 s; kechiksa — o'rniga kompyuter yuradi.
+  O'yindan chiqqan o'yinchining stavkasi qaytmaydi, uni kompyuter o'ynab tugatadi.
+- **Halollik:** butun o'yin serverda (o'sha engine bilan) yuradi, har o'yinchi faqat o'z kartalarini oladi — boshqalarning
+  qo'li, koloda va yopiq tashlangan kartalar telefonga umuman yuborilmaydi (testlar bilan tekshirilgan).
+
+Server tafsilotlari va yangilash: [`server/README.md`](server/README.md). Brauzerdagi sinov sahifasida (claude.ai artifact)
+onlayn ishlamaydi — u tashqi serverga ulanishni bloklaydi; onlaynni APK bilan sinang.
+
+Play Market uchun: endi ilova internetdan foydalanadi va (ixtiyoriy) email saqlaydi — **Data safety** bo'limida
+"Email (ixtiyoriy, akkauntni tiklash uchun)" va "User IDs" ni belgilang, maxfiylik siyosati sahifasi kerak bo'ladi.
 
 ## O'yin qoidalari (qisqa)
 

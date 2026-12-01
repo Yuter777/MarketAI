@@ -32,7 +32,15 @@ export function GameScreen() {
   const collect = useSettings((s) => s.collect);
   const L = useTableLayout(g?.numSeats ?? 4);
   const lastPile = useRef<Pt | null>(null);
-  if (!g) return null;
+  const online = useGame((s) => !!s.online);
+  if (!g) {
+    if (!online) return null;
+    return (
+      <div className="fixed inset-0 grid place-items-center text-white" style={{ background: TABLES[1] }}>
+        <p className="text-[17px] font-bold text-white/85">{t('loadingGame')}</p>
+      </div>
+    );
+  }
 
   const actor = currentActor(g);
   const thinkingSeat =

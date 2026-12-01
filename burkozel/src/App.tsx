@@ -8,6 +8,9 @@ import { preloadCards } from './ui/components/Card';
 import { GameScreen } from './ui/screens/GameScreen';
 import { HomeScreen } from './ui/screens/HomeScreen';
 import { NewGameScreen } from './ui/screens/NewGameScreen';
+import { OnlineScreen } from './ui/screens/OnlineScreen';
+import { RoomScreen } from './ui/screens/RoomScreen';
+import { useOnline } from './online/store';
 import { LevelUpDialog, ProfileScreen } from './ui/screens/ProfileScreen';
 import { RulesScreen } from './ui/screens/RulesScreen';
 import { SettingsScreen } from './ui/screens/SettingsScreen';
@@ -16,6 +19,7 @@ import { SettingsScreen } from './ui/screens/SettingsScreen';
 function handleBack(): void {
   const s = useGame.getState();
   if (s.screen === 'game') s.setExitDialog(!s.exitDialog);
+  else if (s.screen === 'room') void useOnline.getState().leaveRoom();
   else if (s.screen !== 'home') s.setScreen('home');
   else if (Capacitor.isNativePlatform()) void CapApp.exitApp();
 }
@@ -73,6 +77,8 @@ export default function App() {
       {screen === 'settings' && <SettingsScreen />}
       {screen === 'rules' && <RulesScreen />}
       {screen === 'game' && <GameScreen />}
+      {screen === 'online' && <OnlineScreen />}
+      {screen === 'room' && <RoomScreen />}
       <LevelUpDialog />
       {landscapePhone && (
         <div className="fixed inset-0 z-[300] grid place-items-center bg-[#2b4f7c] p-6 text-center text-white">

@@ -27,10 +27,11 @@ export function ExitDialog() {
   const open = useGame((s) => s.exitDialog);
   const setExitDialog = useGame((s) => s.setExitDialog);
   const leave = useGame((s) => s.leaveToMenu);
+  const online = useGame((s) => !!s.online);
   return (
     <Modal open={open}>
       <div className="mb-1 text-lg font-black text-[#f5e04a]">{t('exitQuestion')}</div>
-      <p className="mb-4 text-sm text-white/75">{t('exitNote')}</p>
+      <p className="mb-4 text-sm text-white/75">{t(online ? 'exitNoteOnline' : 'exitNote')}</p>
       <div className="flex justify-end gap-2">
         <GoldButton onClick={() => setExitDialog(false)}>{t('no')}</GoldButton>
         <GoldButton onClick={leave}>{t('yes')}</GoldButton>

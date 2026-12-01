@@ -13,10 +13,10 @@ import { CLOTH_BG, NOISE_BG, TABLES } from '../theme';
 
 const LOGO = [makeCard(3, 8), makeCard(0, 8), makeCard(2, 8), makeCard(1, 8)];
 
-/** Main menu: profile chip, logo, PLAY / CONTINUE, ONLINE (coming soon) and shortcuts. */
+/** Main menu: profile chip, logo, PLAY / CONTINUE, ONLINE and shortcuts. */
 export function HomeScreen() {
   const t = useT();
-  const { resume, hasSave, setScreen, showToast } = useGame.getState();
+  const { resume, hasSave, setScreen } = useGame.getState();
   const [canResume] = useState(hasSave);
   const table = useSettings((s) => s.table);
   const p = useProfile();
@@ -87,11 +87,11 @@ export function HomeScreen() {
           </button>
           <button
             type="button"
-            className="relative flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-black/30 text-[18px] font-black text-white/60 ring-1 ring-white/15"
-            onClick={() => showToast(t('onlineSoon'))}
+            className="relative flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-black/30 text-[18px] font-black text-white ring-1 ring-white/25"
+            onClick={() => setScreen('online')}
           >
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
             {t('onlineBtn')}
-            <span className="absolute -right-2 -top-2 rotate-6 rounded-full bg-rose-500 px-2 py-0.5 text-[12px] font-black text-white shadow">{t('soon')}</span>
           </button>
         </div>
 
