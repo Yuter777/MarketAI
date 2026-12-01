@@ -33,6 +33,14 @@ final class BuraUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", text)).firstMatch
     }
 
+    /// The cards in the hand (buttons named like "10♥"), left to right.
+    private func handCards() -> [XCUIElement] {
+        let named = NSPredicate(format: "label MATCHES %@", "^(6|7|8|9|10|J|Q|K|A)[♠♣♦♥]$")
+        return app.descendants(matching: .any).matching(named).allElementsBoundByIndex
+            .filter { $0.exists && $0.frame.width > 0 }
+            .sorted { $0.frame.minX < $1.frame.minX }
+    }
+
     private func containing(_ text: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch
     }
@@ -79,24 +87,41 @@ final class BuraUITests: XCTestCase {
         sleep(1)
         shot("4-cards-dealt")
 
-        // Play: tap cards in the hand, then tap the middle of the table to play them.
-        // (When it is not our turn the taps do nothing; the computer players move by themselves.)
-        let handXs: [CGFloat] = [0.3, 0.42, 0.55, 0.68, 0.36, 0.62]
-        for i in 0..<16 {
+        // Play: tap a card in the hand (each time the next one, so the picked cards add up
+        // when an answer needs several), then tap the middle of the table to play them.
+        // When it is not our turn the taps do nothing; the computer players move by themselves.
+        var hand = handCards()
+        XCTAssertFalse(hand.isEmpty, "no cards in the hand (looked for buttons named like 10♥)")
+        let firstHand = hand.map { $0.label }
+        let handXs: [CGFloat] = [0.2, 0.4, 0.6, 0.8]
+        var played = 0
+        for i in 0..<36 {
             clearDialogs()
-            at(handXs[i % handXs.count], 0.93).tap()
-            usleep(400_000)
-            if i == 2 { shot("5-card-picked") }
+            hand = handCards()
+            if !hand.isEmpty, hand[i % hand.count].isHittable {
+                hand[i % hand.count].tap()
+            } else {
+                at(handXs[i % handXs.count], 0.93).tap()
+            }
+            usleep(350_000)
+            if i == 1 { shot("5-card-picked") }
+            let before = handCards().map { $0.label }
             at(0.5, 0.42).tap()
             sleep(2)
-            if i == 3 {
+            if handCards().map({ $0.label }) != before { played += 1 }
+            if i == 8 {
                 // and once the other way: drag a card up onto the table
-                at(0.45, 0.93).press(forDuration: 0.15, thenDragTo: at(0.5, 0.45))
-                sleep(2)
+                if let card = handCards().first, card.isHittable {
+                    card.press(forDuration: 0.15, thenDragTo: at(0.5, 0.42))
+                    sleep(2)
+                }
             }
-            if i == 6 { shot("6-playing") }
+            if i == 5 { shot("6-playing") }
+            if i == 20 { shot("7-playing-later") }
         }
-        shot("7-playing-later")
+        print("hand at the start: \(firstHand), table taps that changed the hand: \(played)")
+        XCTAssertGreaterThan(played, 0, "no card was played")
+        shot("7b-after-playing")
 
         // Leave the table (menu button, top right) and open the online lobby
         let menu = labeled("Menu")

@@ -4,6 +4,7 @@ import { suitOf } from '../../engine/deck';
 import type { Card, GameState } from '../../engine/types';
 import { comboKindForHuman, useGame } from '../../store/gameStore';
 import { CardFace } from '../components/Card';
+import { cardName } from '../cardArt';
 import type { TableLayout } from '../layout';
 import { beatableCards, handOrder, isHumanTurn } from './logic';
 
@@ -110,6 +111,7 @@ export function Hand({ g, L, hidden }: { g: GameState; L: TableLayout; hidden: b
           >
             <motion.div
               data-card={card}
+              aria-label={cardName(card)}
               role="button"
               aria-pressed={isSel}
               className={['touch-none rounded-[6%]', isSel ? 'card-selected' : ''].join(' ')}

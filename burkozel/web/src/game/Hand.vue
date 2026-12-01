@@ -2,6 +2,7 @@
 import { suitOf } from '@core/engine/deck';
 import type { Card, GameState } from '@core/engine/types';
 import { comboKindForHuman } from '@core/store/gameRules';
+import { cardName } from '@core/ui/cardArt';
 import { beatableCards, handOrder, isHumanTurn } from '@core/ui/game/logic';
 import type { TableLayout } from '@core/ui/geometry';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
@@ -195,6 +196,7 @@ const glowStyle = computed(() => {
           <div :style="drag?.card === it.card ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined">
             <div
               :data-card="it.card"
+              :aria-label="cardName(it.card)"
               role="button"
               tabindex="0"
               :aria-pressed="it.isSel"
