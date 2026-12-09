@@ -23,8 +23,16 @@ Ovozlar (WebAudio sintezi) va qolgan dizayn original; tashqi ko'rinish boshqa il
 - **Kozir almashishi** (rejim, standart yoqilgan): kozir karta ostida yana bitta yopiq karta yotadi; u eng oxirida olinadi,
   ochiladi va uning guli yangi kozir bo'ladi ("KOZIR ALMASHDI" banneri, karta koloda joyida ochiq turadi)
 - Yagona kombinatsiya — **Bura** (qo'ldagi 4 kartaning hammasi kozir), doim yoqilgan. **Bura chiqsa 4 karta o'zi tanlanadi**
-- Boshqaruv: kartani bosing (yurishda shu guldagi kartalar **birga** tanlanadi), keyin kartani **stolga sudrang** yoki stol
-  markazini bosing. Javobda **ura oladigan kartalar ko'tarilib, orqasida yengil yorug'** bo'ladi. O'yin o'zi variant taklif qilmaydi
+- **Stol (karta zali uslubi):** tekis ko'k mato; tepada boshqa o'yinchilarning kvadrat avatarlari (ichida ismi, burchagida
+  jarimasi, tagida qo'lidagi kartalar yelpig'ichi, yonida olgan vzyatkalari); yurish navbati kimda bo'lsa avatari yashil
+  ramkada; avatar ustida qisqa so'zlar («Urdi», «Tashladi», «Oldi», «Pas»). Koloda chap chetda (soni ustida), o'zingiz olgan
+  kartalar o'ng chetda. Pastda oq panel: chapda harakat tugmasi («Yurish», «Urish», «Tashlash», «BURA!»), o'rtada o'z
+  avataringiz, o'ngda jarima va ochko.
+- Boshqaruv: kartani bosing (yurishda shu guldagi kartalar **birga** tanlanadi), keyin panel tugmasini bosing yoki kartani
+  **stolga sudrang** — tanlangan kartalar **hammasi birga** chiqadi. Javobda **ura oladigan kartalar ko'tarilib, orqasida
+  yengil yorug'** bo'ladi. O'yin o'zi variant taklif qilmaydi
+- **Raund oxiri:** har o'yinchining o'z yonida qo'shilgan jarima («+2» yoki yashil «0») va olgan ochkosi ko'rinadi, keyingi
+  raund o'zi boshlanadi (ekranga teginish shart emas). **O'yin oxiri:** har kimning yonida o'rni (1-o'rin, 2-o'rin…).
 - Qo'l doim chapdan saralangan, bir xil gullilar bir qatorda (gullar orasida bo'shliq)
 - Portret ekran, CC0 kartalar, ko'k mato stol, koloda va kozir chap chetda, AI avatarlar va "gapirish", raund/o'yin natijalari jadvali
 - O'yin avtomatik saqlanadi; Android "Orqaga" tugmasi o'yinda "Chiqasizmi?" dialogini chiqaradi
@@ -185,8 +193,10 @@ Bosh menyuda **ONLINE** → Durak uslubidagi lobbi (pastda: Profil · Ochiq · S
 - **Yaratish:** stavka (bepul … 100K), o'yinchilar 2/3/4/2×2, 12 yoki 24 jarima, rejimlar, ixtiyoriy parol.
 - **Kutish xonasi:** joylar to'lishi bilan o'yin boshlanadi; stol egasi "Kompyuter bilan boshlash" bilan bo'sh joylarga
   kompyuter qo'yishi mumkin.
-- **O'yin:** stol, kartalar va animatsiyalar oflayndagi bilan bir xil. Har yurishga 30 s; kechiksa — o'rniga kompyuter yuradi.
-  O'yindan chiqqan o'yinchining stavkasi qaytmaydi, uni kompyuter o'ynab tugatadi.
+- **O'yin:** stol, kartalar va animatsiyalar oflayndagi bilan bir xil. **Har yurishga 30 soniya**: yurish navbati kimda bo'lsa,
+  uning avatari atrofidagi ramka kamayib boradi (yashil → sariq → qizil). **Vaqtida yurmagan o'yinchi yutqazadi** (2 kishilik
+  yoki 2×2 o'yinda raqib darhol g'olib; 3–4 kishida o'sha raund oxirigacha kartalarini kompyuter tashlaydi, keyin u chiqadi).
+  **O'yindan chiqib ketish ham yutqazish** hisoblanadi; stavka qaytmaydi.
 - **Halollik:** butun o'yin serverda (o'sha engine bilan) yuradi, har o'yinchi faqat o'z kartalarini oladi — boshqalarning
   qo'li, koloda va yopiq tashlangan kartalar telefonga umuman yuborilmaydi (testlar bilan tekshirilgan).
 

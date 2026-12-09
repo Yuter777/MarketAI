@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import type { GameState } from '../../engine/types';
 import { CardBack, CardFace } from '../components/Card';
-import { type Pt, type TableLayout, trickGrid } from '../layout';
+import { type Pt, type TableGeom, trickGrid } from '../layout';
 import { launchOf } from './launch';
 import { HUMAN, bestFrame, trickColumns } from './logic';
 
@@ -16,7 +16,7 @@ function tilt(card: number): number {
  * on top at a slight angle. The set currently winning gets a yellow (or green,
  * when beaten with trumps) frame. Collected cards fly to the winner's pile.
  */
-export function TrickView({ g, L, winnerPile }: { g: GameState; L: TableLayout; winnerPile: Pt | null }) {
+export function TrickView({ g, L, winnerPile }: { g: GameState; L: TableGeom; winnerPile: Pt | null }) {
   const trick = g.trick;
   const cols = trickColumns(g);
   const count = trick?.count ?? 1;

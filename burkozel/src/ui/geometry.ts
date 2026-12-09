@@ -186,7 +186,7 @@ export interface TrickGrid {
  * Size the table cards: one row of up to four columns, or two rows when that
  * gives bigger cards. `depth` = how many answers can stack on a column.
  */
-export function trickGrid(L: TableLayout, count: number, depth: number): TrickGrid {
+export function trickGrid(L: Pick<TableLayout, 'trick' | 'w'>, count: number, depth: number): TrickGrid {
   const kx = 0.24;
   const ky = 0.13;
   const fit = (perRow: number, rows: number) => {

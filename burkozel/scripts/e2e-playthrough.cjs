@@ -45,7 +45,7 @@ const tag = `${mode}-${vw}x${vh}`;
   await page.locator('[data-testid=play-offline]').click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(outDir, `newgame-${lang}-${vw}x${vh}.png`) });
-  await page.locator('button.btn-gold-big').first().click();
+  await page.locator('[data-testid=start-game]').click();
   await page.waitForTimeout(400);
   const shot = async (name) => page.screenshot({ path: path.join(outDir, `${tag}-${name}.png`) });
   const taken = new Set();
@@ -71,6 +71,7 @@ const tag = `${mode}-${vw}x${vh}`;
         hand: g.hands[0],
         version: s.version,
         trumpChanged: g.trumpChanged,
+        round: g.round,
         plays: g.trick ? g.trick.plays.length : 0,
         winnerTeam: g.winnerTeam,
         humanTeam: g.players[0].team,
@@ -97,26 +98,13 @@ const tag = `${mode}-${vw}x${vh}`;
       await page.waitForTimeout(250);
       await once('trump-changed');
     }
-    // dialogs
-    const paper = page.locator('.paper');
-    if (!s.hintSeen && s.intro === 'done' && (await paper.count())) {
-      await page.waitForTimeout(500);
-      await once('hint');
-      await paper.click({ force: true, timeout: 3000 }).catch(() => {});
-      await page.waitForTimeout(400);
-      continue;
-    }
-    const tapPrompt = page.locator('button[aria-label="Ekranga teging…"], button[aria-label="Коснитесь экрана…"], button[aria-label="Tap the screen…"]');
-    if (await tapPrompt.count()) {
-      if (s.phase === 'roundEnd') {
-        rounds++;
-        await once('round-end');
-      } else await once('tap-to-start');
-      await tapPrompt.first().click();
-      await page.waitForTimeout(100);
-      continue;
-    }
     if (s.phase === 'roundEnd') {
+      if (!taken.has(`round-${s.round}`)) {
+        taken.add(`round-${s.round}`);
+        rounds++;
+        await page.waitForTimeout(600);
+        await once('round-end');
+      }
       const watch = page.locator('button', { hasText: /Kuzatish|Смотреть|Watch/ });
       if (await watch.count()) {
         await once('you-out');
@@ -141,7 +129,8 @@ const tag = `${mode}-${vw}x${vh}`;
       if (history.length > 6) history.shift();
 
       if (move.type === 'redeal') {
-        await page.locator('[role=dialog] button.btn-gold').first().click();
+        await once('redeal-offer');
+        await page.locator(move.redeal ? '[data-testid=action]' : '[data-testid=action-2]').click();
       } else if (move.type === 'combo') {
         await once('combo-offer');
         await page.locator('button[aria-label="table"]').click();
@@ -185,8 +174,8 @@ const tag = `${mode}-${vw}x${vh}`;
           await page.waitForTimeout(40);
         }
         if (humanMoves === 2) await once(`selected-${move.type}`);
-        // Use the action button above the hand when it is there, otherwise tap the table.
-        const action = page.locator('button.btn-gold.absolute');
+        // Use the action button in the bottom panel when it is there, otherwise tap the table.
+        const action = page.locator('[data-testid=action]');
         if ((await action.count()) && humanMoves % 3 !== 0) {
           if (!taken.has('action-button')) await once('action-button');
           await action.first().click();

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 
-/** Centered dialog on a dimmed backdrop, styled as a teal panel with a gold edge. */
+/** Centered dialog on a dimmed backdrop: a white card. */
 export function Modal({ open, children, paper = false }: { open: boolean; children: ReactNode; paper?: boolean }) {
   return (
     <AnimatePresence>
@@ -16,7 +16,7 @@ export function Modal({ open, children, paper = false }: { open: boolean; childr
           <motion.div
             role="dialog"
             aria-modal="true"
-            className={paper ? 'paper w-full max-w-sm p-5' : 'panel w-full max-w-sm p-4 text-white'}
+            className={paper ? 'paper w-full max-w-sm p-5' : 'w-full max-w-sm rounded-2xl bg-white p-4 text-[#2b3440] shadow-2xl'}
             initial={{ scale: 0.9, y: 14 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0 }}

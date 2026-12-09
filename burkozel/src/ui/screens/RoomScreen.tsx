@@ -1,16 +1,15 @@
 import { motion } from 'framer-motion';
 import { useT } from '../../i18n';
 import { useOnline } from '../../online/store';
-import { useSettings } from '../../store/settings';
 import { Avatar } from '../components/Avatar';
 import { Coin } from '../components/Coin';
-import { CLOTH_BG, NOISE_BG, TABLES } from '../theme';
+import { NOISE_BG } from '../theme';
+import { MenuHeader } from '../components/ScreenShell';
 import { OnlineNotice, RoomBadges } from './OnlineScreen';
 
 /** Waiting room: the table's seats filling up; the owner may start with computer players. */
 export function RoomScreen() {
   const t = useT();
-  const table = useSettings((s) => s.table);
   const room = useOnline((s) => s.myRoom);
   const uid = useOnline((s) => s.uid);
   const busy = useOnline((s) => s.busy);
@@ -21,11 +20,11 @@ export function RoomScreen() {
   const avatar = 72;
 
   return (
-    <div className="fixed inset-0 flex flex-col text-white" style={{ background: TABLES[table === 'random' ? 1 : table] }}>
-      <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: `${NOISE_BG}, ${CLOTH_BG}` }} />
-      <div className="pt-safe pb-safe relative z-10 mx-auto flex h-full w-full max-w-[520px] flex-col px-4">
-        <h1 className="pt-4 text-center text-[22px] font-black drop-shadow">{t('waitingTitle')}</h1>
-        <div className="mt-2 flex items-center justify-center gap-3">
+    <div className="menu-body fixed inset-0 flex flex-col text-white">
+      <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: NOISE_BG }} />
+      <MenuHeader title={t('waitingTitle')} />
+      <div className="pb-safe relative z-10 mx-auto flex min-h-0 w-full max-w-[520px] flex-1 flex-col px-4">
+        <div className="mt-4 flex items-center justify-center gap-3">
           <span className="flex items-center gap-1.5 text-[22px] font-black tabular-nums">
             {room.stake > 0 ? room.stake.toLocaleString('ru-RU') : t('freeStake')} {room.stake > 0 && <Coin size={20} />}
           </span>

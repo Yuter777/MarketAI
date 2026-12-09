@@ -14,17 +14,21 @@ players' face-down throws and the hidden last card are replaced by placeholders;
 seats are turned so the reader is seat 0). Phones get the rows by realtime.
 Each state has a deadline; when it passes, any phone at the table calls `tick`
 and the server takes the step (computer player's move, collecting a trick, next
-round, or a move for a player who waited 30 s). Optimistic version checks make
-sure only one step happens.
+round). A player who does not lead or answer within 30 s **loses** (`forfeit` in
+the engine): with two teams the other one wins at once, with more the computer
+plays the player's cards to the end of the round and then they are out. Leaving a
+running game loses it the same way. Optimistic version checks make sure only one
+step happens.
 
 Coins are free: 1000 to start, a daily gift (+300, or a refill to 1000 when below
 200). All players' bets go into the pot; the winner (both partners in 2×2) gets it.
 
 Deploy after changing the function or the engine:
 
-    npm run build:server
+    npm run build:server   # api/engine.js + one bundled file dist/index.js
     supabase functions deploy api --project-ref mvtgslsuepyahhyhlytt --no-verify-jwt   # from server/ with api/index.ts + api/engine.js
 
-End-to-end check against the live server (guests play a whole game):
+End-to-end checks against the live server:
 
-    NODE_USE_ENV_PROXY=1 npx tsx scripts/online-sim.ts 2 100
+    NODE_USE_ENV_PROXY=1 npx tsx scripts/online-sim.ts 2 100        # guests play a whole game
+    NODE_USE_ENV_PROXY=1 npx tsx scripts/online-forfeit-sim.ts      # time runs out / leaving: the other wins

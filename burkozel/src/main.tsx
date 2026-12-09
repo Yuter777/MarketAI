@@ -10,6 +10,9 @@ if (new URLSearchParams(location.search).has('e2e')) {
   (window as unknown as Record<string, unknown>).__bk = { useGame, legalMoves };
 }
 
+// the app's look (the web site shares the stylesheet but not this class)
+document.body.classList.add('app-v2');
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

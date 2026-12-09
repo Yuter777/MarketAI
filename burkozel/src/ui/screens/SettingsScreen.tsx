@@ -3,7 +3,7 @@ import { LANGS, useT, type Lang } from '../../i18n';
 import { useSettings, type AppSettings, type CardBackStyle, type CollectMode, type TableChoice } from '../../store/settings';
 import { CardBack } from '../components/Card';
 import { ScreenShell } from '../components/ScreenShell';
-import { TABLES } from '../theme';
+import { FELTS } from '../theme';
 
 const LANG_NAMES: Record<Lang, string> = { uz: "O'zbek", ru: 'Русский', en: 'English' };
 
@@ -11,8 +11,8 @@ function Row<T>({ label, value, options, show, onChange }: { label: string; valu
   const i = Math.max(0, options.indexOf(value));
   const step = (d: number) => onChange(options[(i + d + options.length) % options.length]);
   return (
-    <div className="flex items-center justify-between gap-2 border-b border-white/10 py-2.5 last:border-0">
-      <div className="min-w-0 flex-1 truncate text-[16px] font-extrabold text-[#f5e04a]">{label}</div>
+    <div className="flex items-center justify-between gap-2 border-b border-white/20 py-3 last:border-0">
+      <div className="font-display min-w-0 flex-1 truncate text-[21px] leading-none text-white">{label}</div>
       <div className="flex items-center gap-1.5">
         <button type="button" className="btn-arrow" aria-label="◀" onClick={() => step(-1)}>
           ◀
@@ -33,7 +33,7 @@ export function SettingsScreen() {
   const set = <K extends keyof AppSettings>(k: K) => (v: AppSettings[K]) => s.set(k, v);
   return (
     <ScreenShell title={t('settingsTitle')}>
-      <div className="rounded-3xl bg-black/30 px-4 py-2 shadow-xl ring-1 ring-white/10">
+      <div className="rounded-2xl bg-black/15 px-4 py-2 ring-1 ring-white/15">
         <Row<Lang> label={t('language')} value={s.lang} options={LANGS} show={(v) => LANG_NAMES[v]} onChange={set('lang')} />
         <Row<TableChoice>
           label={t('rowTable')}
@@ -44,7 +44,7 @@ export function SettingsScreen() {
               t('random')
             ) : (
               <span className="flex items-center gap-2">
-                <span className="inline-block h-4 w-6 rounded ring-1 ring-white/40" style={{ background: TABLES[v] }} />#{v}
+                <span className="inline-block h-4 w-6 rounded ring-1 ring-white/40" style={{ background: FELTS[v] }} />#{v}
               </span>
             )
           }

@@ -5,7 +5,7 @@
 //
 // Deployed with verify_jwt = false: the function checks the caller's token itself.
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
-import { applyMove, createGame, currentActor, IllegalMoveError, makeRng, mediumMove, moveForSeat, seatView } from './engine.js';
+import { applyMove, createGame, currentActor, forfeit, hasForfeited, IllegalMoveError, makeRng, mediumMove, moveForSeat, seatView } from './engine.js';
 
 type Json = Record<string, unknown>;
 type Mode = '2' | '3' | '4' | '2x2';
@@ -74,7 +74,8 @@ const T_DECIDE = 15_000;
 const T_BOT = 900;
 const T_TRICK = 1_400;
 const T_ROUND = 7_000;
-const AWAY_AFTER = 2; // timeouts in a row → a bot plays for the player until they move again
+const AWAY_AFTER = 2; // decision timeouts in a row (redeal / Bura) → the computer decides at once from then on
+// Not moving in time (lead / answer) or leaving the table loses the game: see `forfeit` in the engine.
 
 function randomSeed(): number {
   const a = new Uint32Array(1);
@@ -184,7 +185,8 @@ async function activeRoomOf(uid: string): Promise<Room | null> {
     .from('rooms')
     .select('*')
     .in('status', ['waiting', 'playing'])
-    .contains('seats', [{ uid }])
+    // a JSON string: postgrest-js would turn an array into a Postgres array literal, not jsonb
+    .contains('seats', JSON.stringify([{ uid }]))
     .order('updated_at', { ascending: false })
     .limit(5);
   const rooms = (data ?? []) as Room[];
@@ -298,18 +300,12 @@ async function leave(uid: string, body: Json) {
       return { ok: true };
     }
     if (room.status === 'playing') {
-      // the stake stays in the pot; a bot finishes the game for the player
+      // leaving a running game loses it: the stake stays in the pot, the computer plays the
+      // player's cards until the round ends (with two teams the other one wins at once)
       const seats = room.seats.slice();
       seats[seat] = { ...seats[seat]!, left: true };
       if (!(await saveRoom(room, { seats }))) continue;
-      if (room.game_id) {
-        const g = await loadGame(room.game_id);
-        const timeouts = g.timeouts.slice();
-        timeouts[seat] = 99;
-        // if it was their turn, the bot moves right away instead of after the full wait
-        const deadline = currentActor(g.state) === seat ? new Date().toISOString() : g.deadline;
-        await db.from('games').update({ timeouts, deadline }).eq('id', g.id);
-      }
+      if (room.game_id) await forfeitSeat(room.game_id, seat);
       return { ok: true };
     }
     return { ok: true };
@@ -457,6 +453,7 @@ async function move(uid: string, body: Json) {
   const g = await loadGame(String(body.gameId));
   const seat = g.seat_users.indexOf(uid);
   if (seat < 0) throw new Fail('not_in_game', 403);
+  if (hasForfeited(g.state, seat)) throw new Fail('forfeit');
   if (currentActor(g.state) !== seat) throw new Fail('not_your_turn');
   let state;
   try {
@@ -488,12 +485,46 @@ async function tick(uid: string, body: Json) {
   else {
     const actor = currentActor(g.state);
     if (actor === null) return { version: g.version };
-    if (g.seat_users[actor] && timeouts[actor] < 99) timeouts[actor]++;
-    const m = mediumMove(g.state, actor, { rng: makeRng(randomSeed()) });
-    state = applyMove(g.state, m);
+    let base = g.state;
+    const human = !!g.seat_users[actor] && timeouts[actor] < 99 && !hasForfeited(base, actor);
+    if (human && (base.phase === 'lead' || base.phase === 'follow')) {
+      // time is up: the player has lost (the computer plays their cards until the round ends)
+      base = forfeit(base, actor);
+      timeouts[actor] = 99;
+    } else if (g.seat_users[actor] && timeouts[actor] < 99) timeouts[actor]++;
+    if (base.phase === 'gameOver') state = base;
+    else {
+      const m = mediumMove(base, actor, { rng: makeRng(randomSeed()) });
+      state = applyMove(base, m);
+      // the players also learn about the forfeit (it happened just before this move)
+      if (base !== g.state) state = { ...state, events: [...base.events, ...state.events] };
+    }
   }
   const next = await commit(g, state, timeouts);
   return { version: next.version };
+}
+
+/** `seat` left the table: their team loses (see `forfeit`); retried if another step got in first. */
+async function forfeitSeat(gameId: string, seat: number) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const g = await loadGame(gameId);
+    if (g.state.phase === 'gameOver') return;
+    const timeouts = g.timeouts.slice();
+    timeouts[seat] = 99;
+    const state = forfeit(g.state, seat);
+    try {
+      if (state === g.state) {
+        // already lost on time: just make sure the computer plays at once
+        await db.from('games').update({ timeouts }).eq('id', g.id);
+        return;
+      }
+      await commit(g, state, timeouts);
+      return;
+    } catch (e) {
+      if (e instanceof Fail && e.code === 'stale') continue;
+      throw e;
+    }
+  }
 }
 
 // ---------------------------------------------------------------- entry

@@ -606,7 +606,8 @@ function endRound(state: GameState, buraWinner: number): GameState {
   const teams = state.teams.map((t, i) => ({ ...t, penalty: t.penalty + out.penalties[i] }));
   const eliminated: number[] = [];
   for (const i of act) {
-    if (teams[i].penalty >= state.settings.penaltyLimit) {
+    // a team that ran out of time online has lost: it leaves now whatever its penalty
+    if (teams[i].penalty >= state.settings.penaltyLimit || teams[i].forfeit) {
       teams[i].out = true;
       eliminated.push(i);
     }
@@ -661,4 +662,35 @@ export function totalPointsInPlay(state: GameState): number {
   s += sumPoints(state.deck);
   if (state.trick) for (const p of state.trick.plays) s += sumPoints(p.cards);
   return s;
+}
+
+/**
+ * Online: `seat` ran out of time (or left the table) — their team loses.
+ *
+ * If that leaves a single team in the game, the game ends now and that team wins.
+ * Otherwise the team stays at the table until the end of the round (the server plays
+ * its cards so nobody waits) and is out from then on, whatever its penalty.
+ */
+export function forfeit(state: GameState, seat: number): GameState {
+  if (state.phase === 'gameOver') return state;
+  const team = state.players[seat].team;
+  if (state.teams[team].out || state.teams[team].forfeit) return state;
+  const teams = state.teams.map((t, i) => (i === team ? { ...t, forfeit: true } : t));
+  const events: GameEvent[] = [{ type: 'forfeit', player: seat }];
+  const remaining = teams.map((t, i) => (t.out || t.forfeit ? -1 : i)).filter((i) => i >= 0);
+  if (remaining.length > 1) return { ...state, teams, events };
+  const winnerTeam = remaining.length === 1 ? remaining[0] : -1;
+  return {
+    ...state,
+    teams: teams.map((t) => (t.forfeit ? { ...t, out: true } : t)),
+    phase: 'gameOver',
+    winnerTeam,
+    pending: [],
+    events: [...events, { type: 'gameOver', team: winnerTeam }],
+  };
+}
+
+/** The team of `seat` has lost on time (online) and is only finishing the round. */
+export function hasForfeited(state: GameState, seat: number): boolean {
+  return !!state.teams[state.players[seat].team].forfeit;
 }

@@ -12,7 +12,8 @@ import { Icon } from '../components/Icon';
 import { GoldButton, Modal } from '../components/Modal';
 import { Check, ModeIcon, Segments } from '../components/Segments';
 import { SuitIcon } from '../components/SuitIcon';
-import { CLOTH_BG, NOISE_BG, TABLES } from '../theme';
+import { NOISE_BG } from '../theme';
+import { MenuHeader } from '../components/ScreenShell';
 
 /** 1000 → 1K, 2500 → 2.5K. */
 export function shortNum(n: number): string {
@@ -125,9 +126,9 @@ function PrivateTab() {
     <div>
       <RoomList rooms={rooms.filter((r) => r.private)} onPick={(r) => (setPick(r), setPw(''))} empty={t('noPrivate')} locked />
       <Modal open={!!pick}>
-        <div className="mb-3 text-lg font-black text-[#f5e04a]">{t('enterPassword')}</div>
+        <div className="mb-3 text-lg font-black text-[#2b3440]">{t('enterPassword')}</div>
         <input
-          className="mb-4 w-full rounded-xl bg-white px-3 py-2.5 text-[16px] font-bold text-[#1d3557] outline-none"
+          className="mb-4 w-full rounded-xl bg-white px-3 py-2.5 text-[16px] font-bold text-[#1d3557] outline-none ring-1 ring-black/15 focus:ring-2 focus:ring-[#5a789a]"
           type="text"
           inputMode="text"
           autoFocus
@@ -153,7 +154,7 @@ function PrivateTab() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-4">
-      <h2 className="mb-2 text-center text-[18px] font-black italic tracking-wide text-white drop-shadow">{title}</h2>
+      <h2 className="font-display mb-2 text-center text-[23px] leading-none text-white">{title}</h2>
       {children}
     </section>
   );
@@ -326,7 +327,7 @@ function ProfileTab() {
       </div>
       {giftToday && <p className="-mt-2 mb-4 text-center text-[13px] font-bold text-white/65">{t('giftTaken')}</p>}
 
-      <h3 className="mb-2 text-[17px] font-black text-[#f5e04a]">{t('accountTitle')}</h3>
+      <h3 className="font-display mb-2 text-[23px] leading-none text-white">{t('accountTitle')}</h3>
       {on.email ? (
         <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl bg-black/20 px-4 py-3">
           <span className="min-w-0 truncate text-[15px] font-bold">{t('linked', { email: on.email })}</span>
@@ -372,7 +373,6 @@ const TABS: { id: OnlineTab; suit: Suit; label: 'tabProfile' | 'tabOpen' | 'tabP
 export function OnlineScreen() {
   const t = useT();
   const setScreen = useGame((s) => s.setScreen);
-  const table = useSettings((s) => s.table);
   const on = useOnline();
   useEffect(() => {
     if (on.status === 'off') void on.connect();
@@ -386,25 +386,25 @@ export function OnlineScreen() {
   }, [on.status]);
 
   return (
-    <div className="fixed inset-0 flex flex-col text-white" style={{ background: TABLES[table === 'random' ? 1 : table] }}>
-      <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: `${NOISE_BG}, ${CLOTH_BG}` }} />
-      <header className="pt-safe relative z-10 shrink-0 px-3 pb-2">
-        <div className="relative flex h-12 items-center justify-center">
-          <button type="button" onClick={() => setScreen('home')} className="btn-ghost absolute left-0" aria-label="back">
-            <Icon name="back" size={22} />
-          </button>
-          <h1 className="flex items-center gap-2 text-[21px] font-black tracking-wide drop-shadow">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+    <div className="menu-body fixed inset-0 flex flex-col text-white">
+      <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: NOISE_BG }} />
+      <MenuHeader
+        onBack={() => setScreen('home')}
+        title={
+          <>
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)]" />
             {t('onlineTitle')}
-          </h1>
-          {on.profile && (
-            <span className="absolute right-0 flex items-center gap-1.5 rounded-full bg-black/25 px-3 py-1.5 text-[15px] font-black tabular-nums">
-              <Coin size={18} /> {shortNum(on.profile.coins)}
+          </>
+        }
+        right={
+          on.profile ? (
+            <span className="flex items-center gap-1 text-[18px] font-semibold tabular-nums text-[#d9283b]">
+              {shortNum(on.profile.coins)} <Coin size={20} />
             </span>
-          )}
-        </div>
-      </header>
-      <main className="relative z-10 min-h-0 flex-1 overflow-y-auto">
+          ) : null
+        }
+      />
+      <main className="relative z-10 min-h-0 flex-1 overflow-y-auto pt-2">
         <div className="mx-auto w-full max-w-[560px] px-2">
           {on.status === 'ready' ? (
             <>

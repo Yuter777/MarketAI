@@ -9,6 +9,14 @@ export const TABLES: Record<TableId, string> = {
   4: 'radial-gradient(ellipse at 50% 45%, #8a3444 0%, #64202f 50%, #3a0f19 100%)',
 };
 
+/** The game table's cloth colour (flat, under a fine weave): #1 blue, #2 teal, #3 green, #4 wine. */
+export const FELTS: Record<TableId, string> = {
+  1: '#52739a',
+  2: '#2f6e72',
+  3: '#3d7a57',
+  4: '#7a3a48',
+};
+
 export function resolveTable(choice: TableChoice, seed: number): TableId {
   if (choice !== 'random') return choice;
   return ((Math.abs(seed) % 4) + 1) as TableId;

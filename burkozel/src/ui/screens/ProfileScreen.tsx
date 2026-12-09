@@ -11,8 +11,8 @@ import { ScreenShell } from '../components/ScreenShell';
 
 function Panel({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <section className="mb-3 rounded-3xl bg-black/30 p-3.5 shadow-xl ring-1 ring-white/10">
-      {title && <h2 className="mb-2 text-[16px] font-black text-[#f5e04a]">{title}</h2>}
+    <section className="mb-3 rounded-2xl bg-black/15 p-3.5 ring-1 ring-white/15">
+      {title && <h2 className="font-display mb-2 text-[23px] leading-none text-white">{title}</h2>}
       {children}
     </section>
   );
@@ -214,7 +214,7 @@ export function LevelUpDialog() {
   return (
     <Modal open={!!levelUp}>
       <div className="flex flex-col items-center gap-2 text-center">
-        <div className="text-[28px] font-black text-[#f5e04a]">{t('levelUpTitle')}</div>
+        <div className="font-display text-[32px] leading-tight text-[#d9283b]">{t('levelUpTitle')}</div>
         {levelUp && <div className="text-[16px] font-bold">{t('levelUpText', { n: levelUp.level, c: levelUp.coins })}</div>}
         <GoldButton className="mt-2" onClick={clear}>
           {t('ok')}

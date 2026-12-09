@@ -16,7 +16,7 @@ const MODES: { key: ModeKey; label: TKey }[] = [
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-4">
-      <h2 className="mb-2 text-center text-[19px] font-black italic tracking-wide text-white drop-shadow">{title}</h2>
+      <h2 className="font-display mb-2 text-center text-[24px] leading-none text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.25)]">{title}</h2>
       {children}
     </section>
   );
@@ -52,7 +52,7 @@ export function NewGameScreen() {
       </Section>
       <div className="mb-4 grid grid-cols-[1fr_auto] gap-3">
         <div>
-          <h2 className="mb-2 text-center text-[19px] font-black italic tracking-wide drop-shadow">{t('secLevel')}</h2>
+          <h2 className="font-display mb-2 text-center text-[24px] leading-none text-white">{t('secLevel')}</h2>
           <Segments<AiLevel>
             value={s.aiLevel}
             onChange={set('aiLevel')}
@@ -60,7 +60,7 @@ export function NewGameScreen() {
           />
         </div>
         <div>
-          <h2 className="mb-2 text-center text-[19px] font-black italic tracking-wide drop-shadow">{t('secSpeed')}</h2>
+          <h2 className="font-display mb-2 text-center text-[24px] leading-none text-white">{t('secSpeed')}</h2>
           <Segments<Speed>
             value={s.speed}
             onChange={set('speed')}
@@ -101,7 +101,7 @@ export function NewGameScreen() {
         </div>
       </Section>
       <div className="flex justify-center pb-2 pt-1">
-        <button type="button" className="btn-gold btn-gold-big flex min-w-[220px] items-center justify-center gap-2" onClick={newGame}>
+        <button type="button" data-testid="start-game" className="btn-gold btn-gold-big flex min-w-[220px] items-center justify-center gap-2" onClick={newGame}>
           {t('startBtn')}
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M8 5v14l11-7z" fill="currentColor" />

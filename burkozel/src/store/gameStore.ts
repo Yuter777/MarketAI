@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { suitOf } from '../engine/deck';
-import { IllegalMoveError, applyMove, bestPlay, createGame, maxLeadCount } from '../engine/game';
+import { IllegalMoveError, applyMove, createGame, maxLeadCount } from '../engine/game';
 import type { Card, GameEvent, GameState, Move, Suit } from '../engine/types';
-import { type SayKind, type TKey, randomLine, translate } from '../i18n';
+import { type TKey, translate } from '../i18n';
 import { api, sb, userId } from '../online/client';
 import { setSeatIdentities, type SeatIdentity } from '../online/identity';
 import { seatName } from '../ui/names';
@@ -18,8 +18,8 @@ import { loadJson, removeKey, saveJson } from './storage';
 export { autoSelection, comboKindForHuman, humanTurn, playSelection } from './gameRules';
 
 export type Screen = 'home' | 'newGame' | 'profile' | 'settings' | 'rules' | 'game' | 'online' | 'room';
-/** Round intro: wait for a tap, then the deal animation, then play. */
-export type Intro = 'tap' | 'dealing' | 'done';
+/** Round intro: the deal animation runs, then play. */
+export type Intro = 'dealing' | 'done';
 
 export interface Toast {
   id: number;
@@ -48,6 +48,8 @@ export interface OnlineMatch {
   version: number;
   /** When (local clock, ms) the server will take the next step if nobody moves. */
   deadlineAt: number;
+  /** How long that wait is in all (ms) — the turn timer around the avatar runs down over it. */
+  deadlineTotal: number;
   /** A move of ours is on its way to the server. */
   sending: boolean;
 }
@@ -94,7 +96,7 @@ interface GameStore {
   tapTable: () => void;
   /** A card dragged up onto the table: play it (with the selection it belongs to). */
   dragPlay: (c: Card) => void;
-  /** Tap anywhere: start the round, collect a trick in "on tap" mode. */
+  /** Go on now: the next round (after a round), collect a trick in "on tap" mode. */
   tapScreen: () => void;
   finishDeal: () => void;
   play: (move: Move) => boolean;
@@ -157,14 +159,7 @@ function name(seat: number): string {
 }
 
 export const useGame = create<GameStore>((set, get) => {
-  const say = (seat: number, kind: SayKind, chance: number) => {
-    if (seat === HUMAN || Math.random() > chance) return;
-    const id = ids++;
-    set((s) => ({ bubbles: { ...s.bubbles, [seat]: { id, text: randomLine(useSettings.getState().lang, kind) } } }));
-    setTimeout(() => {
-      if (get().bubbles[seat]?.id === id) set((s) => ({ bubbles: { ...s.bubbles, [seat]: undefined } }));
-    }, 2000);
-  };
+  const say = (seat: number, key: TKey) => showStatus(get, set, seat, t(key));
 
   const shake = () => {
     set((s) => ({ shake: s.shake + 1 }));
@@ -192,9 +187,8 @@ export const useGame = create<GameStore>((set, get) => {
     startOnline: (roomId, gameId, identities) => {
       heldView = null;
       setSeatIdentities(identities);
-      setOnlineBots(identities.map((i) => !!i.bot));
       set((s) => ({
-        online: { roomId, gameId, version: -1, deadlineAt: Date.now() + 30_000, sending: false },
+        online: { roomId, gameId, version: -1, deadlineAt: Date.now() + 30_000, deadlineTotal: 30_000, sending: false },
         game: null,
         intro: 'done',
         selected: [],
@@ -226,7 +220,7 @@ export const useGame = create<GameStore>((set, get) => {
       if (prev && next.trick && (plays(next) > plays(prev) || (prev.trick === null && plays(next) > 0))) {
         playSound('card', sound);
         const last = next.trick.plays[next.trick.plays.length - 1];
-        if (last.player !== HUMAN && seatIdentityIsBot(last.player)) say(last.player, last.kind === 'lead' ? 'lead' : last.kind === 'beat' ? 'beat' : 'discard', 0.4);
+        if (last.kind !== 'lead') say(last.player, last.kind === 'beat' ? 'stBeat' : 'stThrow');
       }
       let resultRecorded = st.resultRecorded;
       if (prev) for (const ev of next.events) handleEvent(ev, next, get, set, sound);
@@ -243,14 +237,15 @@ export const useGame = create<GameStore>((set, get) => {
       // new cards on the table (first view, next round, redeal) play the deal animation
       let intro: Intro = st.intro;
       if (!prev || prev.round !== next.round || next.events.some((e) => e.type === 'redeal')) intro = 'dealing';
-      const deadlineAt = Date.now() + Math.max(0, Date.parse(row.deadline) - Date.parse(row.updated_at));
+      const deadlineTotal = Math.max(0, Date.parse(row.deadline) - Date.parse(row.updated_at));
+      const deadlineAt = Date.now() + deadlineTotal;
       set((s) => ({
         game: next,
         selected: intro === 'done' ? autoSelection(next) : [],
         resultRecorded,
         intro,
         version: s.version + 1,
-        online: { ...on, version: row.version, deadlineAt, sending: false },
+        online: { ...on, version: row.version, deadlineAt, deadlineTotal, sending: false },
       }));
     },
 
@@ -269,7 +264,7 @@ export const useGame = create<GameStore>((set, get) => {
       set((s) => ({
         game,
         tableId,
-        intro: 'tap',
+        intro: 'dealing',
         selected: [],
         toast: null,
         banner: null,
@@ -281,6 +276,7 @@ export const useGame = create<GameStore>((set, get) => {
       }));
       pendingSave = null;
       persistGame(game, false, tableId);
+      playSound('deal', useSettings.getState().sound);
     },
 
     hasSave: () => loadSave() !== null,
@@ -369,13 +365,8 @@ export const useGame = create<GameStore>((set, get) => {
 
     tapScreen: () => {
       const { game, intro, online } = get();
-      if (!game) return;
+      if (!game || intro !== 'done') return;
       if (online) return; // online the server moves the game on by itself
-      if (intro === 'tap') {
-        set({ intro: 'dealing' });
-        playSound('deal', useSettings.getState().sound);
-        return;
-      }
       if (game.phase === 'roundEnd') {
         get().play({ type: 'nextRound' });
         return;
@@ -431,17 +422,9 @@ export const useGame = create<GameStore>((set, get) => {
       const sound = useSettings.getState().sound;
       if (move.type === 'lead' || move.type === 'beat' || move.type === 'discard') {
         playSound('card', sound);
-        const p = move.player;
-        if (move.type === 'lead') say(p, 'lead', 0.5);
-        if (move.type === 'beat' && game.trick) {
-          say(p, 'beat', 0.55);
-          const victim = bestPlay(game.trick).player;
-          if (victim !== p && victim !== HUMAN && game.players[victim].team !== game.players[p].team) {
-            setTimeout(() => say(victim, 'overbeaten', 0.6), 700);
-          }
-        }
-        if (move.type === 'discard') say(p, 'discard', 0.45);
+        if (move.type !== 'lead') say(move.player, move.type === 'beat' ? 'stBeat' : 'stThrow');
       }
+      if (move.type === 'combo' && !move.declare) say(move.player, 'stPass');
       let resultRecorded = get().resultRecorded;
       for (const ev of next.events) handleEvent(ev, next, get, set, sound);
 
@@ -493,14 +476,6 @@ export const useGame = create<GameStore>((set, get) => {
   };
 });
 
-function seatIdentityIsBot(seat: number): boolean {
-  return !!onlineSeatsBot[seat];
-}
-/** Which seats of the online game are computer players (seat 0 = this player). */
-let onlineSeatsBot: boolean[] = [];
-export function setOnlineBots(bots: boolean[]): void {
-  onlineSeatsBot = bots;
-}
 
 /** Fetch this player's latest view of the online game (realtime may miss an update). */
 export async function refreshOnline(get: () => { online: OnlineMatch | null; receiveOnline: (row: OnlineView) => void } = useGame.getState): Promise<void> {
@@ -521,6 +496,7 @@ function handleEvent(ev: GameEvent, state: GameState, get: Get, set: Set, sound:
   switch (ev.type) {
     case 'combo': {
       showBanner(get, set, `${t(`combo_${ev.kind}` as TKey)}!`);
+      showStatus(get, set, ev.player, `${t(`combo_${ev.kind}` as TKey)}!`);
       playSound('combo', sound);
       if (me) {
         const p = useProfile.getState();
@@ -535,12 +511,19 @@ function handleEvent(ev: GameEvent, state: GameState, get: Get, set: Set, sound:
       playSound('combo', sound);
       break;
     case 'redeal':
-      get().showToast(me ? t('youRedeal') : t('redealDone', { name: name(ev.player) }));
+      showStatus(get, set, ev.player, t('stRedeal'));
       playSound('deal', sound);
       break;
     case 'trickWon':
       playSound('trick', sound);
+      showStatus(get, set, ev.player, t('stTook'));
       if (me) useProfile.getState().count('tricks');
+      break;
+    case 'forfeit':
+      showStatus(get, set, ev.player, t('stTimeUp'));
+      if (me) showBanner(get, set, t('forfeitTitle'), undefined, 2200);
+      get().showToast(me ? t('forfeitMe') : t('forfeitOther', { name: name(ev.player) }));
+      playSound(me ? 'lose' : 'error', sound);
       break;
     case 'trumpDrawn':
       get().showToast(me ? t('youTrumpDrawn') : t('trumpDrawn', { name: name(ev.player) }));
@@ -556,6 +539,15 @@ function handleEvent(ev: GameEvent, state: GameState, get: Get, set: Set, sound:
       break;
   }
   void state;
+}
+
+/** A short word over a player's avatar ("Beat", "Took", "Pass"…), for a moment. */
+function showStatus(get: Get, set: Set, seat: number, text: string, ms = 1700): void {
+  const id = ids++;
+  set((s) => ({ bubbles: { ...s.bubbles, [seat]: { id, text } } }));
+  setTimeout(() => {
+    if (get().bubbles[seat]?.id === id) set((s) => ({ bubbles: { ...s.bubbles, [seat]: undefined } }));
+  }, ms);
 }
 
 function showBanner(get: Get, set: Set, text: string, suit?: Suit, ms = 1600): void {

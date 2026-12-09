@@ -49,6 +49,11 @@ export interface TeamState {
   members: number[];
   penalty: number;
   out: boolean;
+  /**
+   * Online: a member ran out of time (or left the table) — the team has lost.
+   * It stays at the table until the round ends (the server plays its cards), then it is out.
+   */
+  forfeit?: boolean;
 }
 
 export type PlayKind = 'lead' | 'beat' | 'discard';
@@ -107,6 +112,7 @@ export type GameEvent =
   | { type: 'trumpChanged'; player: number; card: Card; suit: Suit }
   | { type: 'buraWin'; player: number }
   | { type: 'roundEnd' }
+  | { type: 'forfeit'; player: number }
   | { type: 'gameOver'; team: number };
 
 export type Move =

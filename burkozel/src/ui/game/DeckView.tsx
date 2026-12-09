@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import type { GameState } from '../../engine/types';
 import { CardBack, CardFace } from '../components/Card';
 import { SuitIcon } from '../components/SuitIcon';
-import type { TableLayout } from '../layout';
+import type { TableGeom } from '../layout';
 
 /**
  * Deck at the left edge of the table, half off screen, with the trump card lying
@@ -10,7 +10,7 @@ import type { TableLayout } from '../layout';
  * peeks out under the trump card: it is drawn last, turned up, and its suit
  * becomes trump — after that only a suit badge marks the new trump here.
  */
-export function DeckView({ g, L, dealing }: { g: GameState; L: TableLayout; dealing: boolean }) {
+export function DeckView({ g, L, dealing }: { g: GameState; L: TableGeom; dealing: boolean }) {
   const { x, y, w } = L.deck;
   const h = w * 1.4;
   const count = g.deck.length;
@@ -39,7 +39,8 @@ export function DeckView({ g, L, dealing }: { g: GameState; L: TableLayout; deal
           </div>
         ))}
       {count > 0 ? (
-        <div className="absolute rounded-full bg-black/55 px-2 text-[13px] font-black leading-6 text-white" style={{ left: 6, top: y + h / 2 + (finalUnder ? 16 : 6) }}>
+        // cards left in the deck: a plain number above it
+        <div className="absolute text-[24px] font-semibold leading-none text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.45)]" style={{ left: 6, top: y - h / 2 - 32 }}>
           {count}
         </div>
       ) : g.trumpChanged ? (

@@ -26,8 +26,8 @@ function handleBack(): void {
 }
 
 /**
- * bura:// links (iPhone and Android): bura://play?mode=3&ai=easy&start=1&hint=0 starts a game
- * against the computer, bura://online opens the online lobby, anything else the menu.
+ * bura:// links (iPhone and Android): bura://play?mode=3&ai=easy starts a game against the
+ * computer, bura://online opens the online lobby, anything else the menu.
  */
 function openLink(url: string): void {
   let u: URL;
@@ -44,9 +44,7 @@ function openLink(url: string): void {
     if (mode === '2' || mode === '3' || mode === '4' || mode === '2x2') settings.set('mode', mode);
     const ai = u.searchParams.get('ai');
     if (ai === 'easy' || ai === 'medium' || ai === 'hard') settings.set('aiLevel', ai);
-    if (u.searchParams.get('hint') === '0') settings.set('hintSeen', true);
     game.newGame();
-    if (u.searchParams.get('start') === '1') setTimeout(() => useGame.getState().tapScreen(), 500);
   } else if (what === 'online') game.setScreen('online');
   else if (game.screen !== 'game') game.setScreen('home');
 }
