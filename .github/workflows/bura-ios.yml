@@ -9,6 +9,11 @@ on:
       - '.github/workflows/bura-ios.yml'
   workflow_dispatch:
 
+# A newer push to the same branch replaces a run still waiting or running (saves Mac minutes).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ios:
     runs-on: macos-15
