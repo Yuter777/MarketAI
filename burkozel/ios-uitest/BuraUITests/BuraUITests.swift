@@ -112,7 +112,8 @@ final class BuraUITests: XCTestCase {
             if i == 8 {
                 // and once the other way: drag a card up onto the table
                 if let card = handCards().first, card.isHittable {
-                    card.press(forDuration: 0.15, thenDragTo: at(0.5, 0.42))
+                    card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+                        .press(forDuration: 0.15, thenDragTo: at(0.5, 0.42))
                     sleep(2)
                 }
             }
