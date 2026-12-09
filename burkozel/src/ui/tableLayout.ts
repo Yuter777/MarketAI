@@ -106,7 +106,7 @@ export function computeTableLayout(winW: number, winH: number, numSeats: number,
       fan: { x, y: avatarY + avatar * 0.45 },
       pile: { x: x + side * (avatar / 2 + oppCard * 0.75), y: avatarY + avatar * 0.1 },
       status: { x, y: avatarY - avatar / 2 + 16 },
-      badge: { x: Math.round(clamp(x, 46, w - 46)), y: badgeY },
+      badge: { x: Math.round(clamp(x, 56, w - 56)), y: badgeY },
     };
   }
   seats[0] = {
