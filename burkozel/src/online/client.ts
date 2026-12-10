@@ -1,6 +1,6 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type FunctionRegion, type SupabaseClient } from '@supabase/supabase-js';
 import { loadJson, removeKey, saveJson } from '../store/storage';
-import { ONLINE_KEY, ONLINE_URL } from './config';
+import { ONLINE_KEY, ONLINE_REGION, ONLINE_URL } from './config';
 
 /**
  * Connection to the Bura online server. A player starts as a guest (no form to
@@ -37,7 +37,7 @@ export class OnlineError extends Error {
 /** Call the server ("api" edge function); throws OnlineError with the server's code. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function api<T = any>(action: string, body: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await sb().functions.invoke('api', { body: { action, ...body } });
+  const { data, error } = await sb().functions.invoke('api', { body: { action, ...body }, region: ONLINE_REGION as FunctionRegion });
   if (error) {
     let code = 'network';
     const ctx = (error as { context?: { json?: () => Promise<{ error?: string }> } }).context;

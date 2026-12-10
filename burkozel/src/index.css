@@ -1,5 +1,5 @@
 @import '@fontsource-variable/nunito';
-@import '@fontsource/lobster-two/700-italic.css';
+@import '@fontsource-variable/rubik';
 
 @tailwind base;
 @tailwind components;
@@ -167,9 +167,22 @@ body {
 
 /* ---- table writing ---- */
 .table-writing {
-  color: rgba(255, 255, 255, 0.42);
+  color: rgba(255, 255, 255, 0.5);
   font-weight: 900;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+/* close to the limit */
+.table-writing-hot {
+  color: rgba(255, 176, 176, 0.75);
+}
+/* the penalty just added after a round, written after the total */
+.table-add-bad {
+  color: #ffc0c0;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.table-add-good {
+  color: #b5f29a;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
 /* ---- cards ---- */
@@ -267,9 +280,9 @@ body {
 }
 
 .font-display {
-  font-family: 'Lobster Two', 'Nunito Variable', 'Nunito', system-ui, sans-serif;
-  font-style: italic;
-  font-weight: 700;
+  font-family: 'Rubik Variable', 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  font-style: normal;
+  font-weight: 800;
   letter-spacing: 0.2px;
 }
 
@@ -305,6 +318,14 @@ body {
   padding: 0 12px;
   font-size: 17px;
   color: var(--ink);
+}
+/* a longer label ("Next round ▶") may take two lines instead of being cut */
+.btn-action-wrap {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  line-height: 1.08;
+  white-space: normal;
+  text-align: center;
 }
 
 /* short word over an avatar: "Beat", "Took", "Pass" */
@@ -427,10 +448,10 @@ body {
   font-size: 18px;
 }
 .app-v2 .btn-gold-big {
-  font-family: 'Lobster Two', 'Nunito Variable', 'Nunito', system-ui, sans-serif;
-  font-style: italic;
-  font-weight: 700;
-  font-size: 27px;
+  font-family: 'Rubik Variable', 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 24px;
   min-height: 58px;
 }
 .app-v2 .btn-arrow {

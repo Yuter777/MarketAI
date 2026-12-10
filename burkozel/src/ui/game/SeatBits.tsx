@@ -23,17 +23,41 @@ export function TrickPile({ count, x, y, w }: { count: number; x: number; y: num
   );
 }
 
-/** Penalty total in the corner of an avatar (counts up when it grows). */
-export function PenaltyBadge({ value, limit, size }: { value: number; limit: number; size: number }) {
+/**
+ * A player's penalty written large on the felt (counts up when it grows). After a
+ * round the penalty just added is written after it: "4 +2".
+ */
+export function PenaltyNumber({ g, seat, at, size }: { g: GameState; seat: number; at: Pt; size: number }) {
+  const team = g.players[seat].team;
+  const value = g.teams[team].penalty;
   const shown = useCountUp(value, 1100, 600);
-  const hot = value >= limit - 4;
+  const e = roundEntry(g, seat);
+  const hot = value >= g.settings.penaltyLimit - 4;
   return (
     <div
-      className={['pointer-events-none absolute grid place-items-center rounded-full font-black tabular-nums text-white shadow', value === 0 ? 'bg-black/55' : hot ? 'bg-rose-700' : 'bg-rose-500'].join(' ')}
-      style={{ right: -size * 0.16, top: -size * 0.16, minWidth: size * 0.36, height: size * 0.36, fontSize: Math.round(size * 0.22), padding: '0 4px' }}
-      aria-label={`${value}/${limit}`}
+      className="pointer-events-none absolute z-[4] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap"
+      style={{ left: at.x, top: at.y, height: size, lineHeight: `${size}px` }}
+      data-penalty={seat}
+      aria-label={`${value}/${g.settings.penaltyLimit}`}
     >
-      {shown}
+      <span className={['table-writing tabular-nums', hot ? 'table-writing-hot' : ''].join(' ')} style={{ fontSize: size }}>
+        {shown}
+      </span>
+      <AnimatePresence>
+        {e && (
+          <motion.span
+            key={`add-${g.roundResult?.round}-${g.redeals}`}
+            className={['absolute top-0 ml-1.5 font-black tabular-nums', e.penalty > 0 ? 'table-add-bad' : 'table-add-good'].join(' ')}
+            style={{ left: '100%', fontSize: Math.round(size * 0.8) }}
+            initial={{ opacity: 0, scale: 0.4, x: -8 }}
+            animate={{ opacity: 1, scale: 1, x: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
+            transition={{ delay: 0.45, type: 'spring', stiffness: 300, damping: 18 }}
+          >
+            +{e.penalty}
+          </motion.span>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -61,8 +85,8 @@ export function StatusLabel({ seat, at }: { seat: number; at: Pt }) {
 }
 
 /**
- * Next to each player, after a round: the penalty added ("+2", or "0" in green) and the
- * card points taken; at the end of the game: their place.
+ * Under each player's penalty number: after a round the card points they took, at the
+ * end of the game their place.
  */
 export function ResultBadge({ g, seat, at, showPlace }: { g: GameState; seat: number; at: Pt; showPlace: boolean }) {
   const t = useT();
@@ -91,18 +115,13 @@ export function ResultBadge({ g, seat, at, showPlace }: { g: GameState; seat: nu
   return (
     <motion.div
       key={`round-${g.roundResult?.round}-${seat}`}
-      className="pointer-events-none absolute z-[66] flex -translate-x-1/2 flex-col items-center gap-1"
+      className="pointer-events-none absolute z-[66] -translate-x-1/2 whitespace-nowrap rounded-md bg-black/45 px-1.5 text-[12px] font-bold leading-5 text-white"
       style={{ left: at.x, top: at.y }}
-      initial={{ opacity: 0, y: 12, scale: 0.6 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ delay: 0.45, type: 'spring', stiffness: 300, damping: 18 }}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.6, duration: 0.25 }}
     >
-      <div className={['score-pill', e.penalty > 0 ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-white'].join(' ')}>
-        {e.penalty > 0 ? `+${e.penalty}` : '0'}
-      </div>
-      <div className="rounded-md bg-black/55 px-1.5 text-[12px] font-bold leading-5 text-white">
-        {e.points} {t('pts')}
-      </div>
+      {e.points} {t('pts')}
     </motion.div>
   );
 }

@@ -20,6 +20,18 @@ plays the player's cards to the end of the round and then they are out. Leaving 
 running game loses it the same way. Optimistic version checks make sure only one
 step happens.
 
+Timing (`T_BOT`, `T_TRICK`, … in `api/index.ts`): a computer's step is due 450 ms
+after the previous one, a finished trick stays on the table 900 ms, the next round
+starts after 5 s. The first step of a game also waits for the deal animation
+(320 ms per seat + 250 ms). Phones ask for a step 300 ms before it is due: `tick`
+may come up to 400 ms early, and the server then waits the rest itself, so the
+network delay is hidden. A move or a step is one request: the function checks
+the sign-in token itself with the project's public key (`auth.getClaims`, asking
+the auth server only if that fails) and lets the browser keep its CORS check for
+a day (`Access-Control-Max-Age`). Measured from the US (Frankfurt server): a move
+~0.3 s, a computer's step ~0.45 s. On this free project each function worker
+lives ~75 s; the first request on a fresh one is ~0.3–1 s slower.
+
 Coins are free: 1000 to start, a daily gift (+300, or a refill to 1000 when below
 200). All players' bets go into the pot; the winner (both partners in 2×2) gets it.
 
@@ -32,3 +44,4 @@ End-to-end checks against the live server:
 
     NODE_USE_ENV_PROXY=1 npx tsx scripts/online-sim.ts 2 100        # guests play a whole game
     NODE_USE_ENV_PROXY=1 npx tsx scripts/online-forfeit-sim.ts      # time runs out / leaving: the other wins
+    NODE_USE_ENV_PROXY=1 npx tsx scripts/online-latency.ts 12 3 eu-central-1   # how long each kind of step takes

@@ -1,7 +1,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import type { TKey } from '../i18n';
-import { useGame } from '../store/gameStore';
+import { useGame, type OnlineView } from '../store/gameStore';
 import { useProfile } from '../store/profile';
 import { OnlineError, api, ensureSession, linkEmail, loginWithEmail, sb, signOut } from './client';
 import type { SeatIdentity } from './identity';
@@ -105,8 +105,8 @@ export function identitiesFor(room: RoomRow, uid: string): SeatIdentity[] {
 }
 
 export const useOnline = create<OnlineStore>((set, get) => {
-  /** The room the player sits in changed: follow it (waiting room → game). */
-  const followRoom = (room: RoomRow | null) => {
+  /** The room the player sits in changed: follow it (waiting room → game). `row`: the first view, when the server sent it along. */
+  const followRoom = (room: RoomRow | null, row?: OnlineView) => {
     const prev = get().myRoom;
     set({ myRoom: room });
     const game = useGame.getState();
@@ -116,6 +116,7 @@ export const useOnline = create<OnlineStore>((set, get) => {
     }
     if (room.status === 'playing' && room.game_id) {
       if (game.online?.gameId !== room.game_id) game.startOnline(room.id, room.game_id, identitiesFor(room, get().uid!));
+      if (row) useGame.getState().receiveOnline(row);
     } else if (room.status === 'waiting') {
       if (game.screen === 'online' || (prev && prev.id !== room.id)) game.setScreen('room');
     }
@@ -216,14 +217,14 @@ export const useOnline = create<OnlineStore>((set, get) => {
     },
 
     joinRoom: async (id, password) => {
-      const res = await run(() => api<{ room: RoomRow }>('join', { roomId: id, password }));
-      if (res) followRoom(res.room);
+      const res = await run(() => api<{ room: RoomRow; row?: OnlineView }>('join', { roomId: id, password }));
+      if (res) followRoom(res.room, res.row);
       return !!res;
     },
 
     quick: async (mode) => {
-      const res = await run(() => api<{ room: RoomRow }>('quick', { mode }));
-      if (res) followRoom(res.room);
+      const res = await run(() => api<{ room: RoomRow; row?: OnlineView }>('quick', { mode }));
+      if (res) followRoom(res.room, res.row);
     },
 
     leaveRoom: async () => {
@@ -237,8 +238,8 @@ export const useOnline = create<OnlineStore>((set, get) => {
     startWithBots: async () => {
       const room = get().myRoom;
       if (!room) return;
-      const res = await run(() => api<{ room: RoomRow }>('start', { roomId: room.id }));
-      if (res) followRoom(res.room);
+      const res = await run(() => api<{ room: RoomRow; row?: OnlineView }>('start', { roomId: room.id }));
+      if (res) followRoom(res.room, res.row);
     },
 
     gift: async () => {

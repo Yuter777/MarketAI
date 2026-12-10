@@ -176,7 +176,7 @@ const uz = {
   joinBtn: "Qo'shilish",
   cancel: 'Bekor qilish',
   waitingTitle: "O'yinchilar kutilmoqda",
-  waitingSeat: 'Kutilmoqda…',
+  waitingSeat: 'Kutish…',
   startWithBots: 'Kompyuter bilan boshlash',
   startWithBotsNote: "Bo'sh o'rinlarda kompyuter o'ynaydi",
   leaveRoom: 'Chiqish',

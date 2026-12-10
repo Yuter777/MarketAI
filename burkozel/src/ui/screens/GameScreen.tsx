@@ -10,14 +10,14 @@ import { Coin } from '../components/Coin';
 import { Icon } from '../components/Icon';
 import { ComputerIcon } from '../components/PlayMode';
 import { ModeIcon } from '../components/Segments';
-import { BottomPanel } from '../game/BottomPanel';
+import { BottomPanel, usePanelActions } from '../game/BottomPanel';
 import { DeckView } from '../game/DeckView';
 import { ExitDialog } from '../game/Dialogs';
 import { Hand } from '../game/Hand';
 import { HUMAN, isHumanTurn, trickComposition, trickIsOurs } from '../game/logic';
 import { ComboBanner, DealOverlay, EndLayer, OutLayer, useGameOverShown } from '../game/Overlays';
 import { Seat } from '../game/Seat';
-import { ResultBadge, StatusLabel, TrickPile } from '../game/SeatBits';
+import { PenaltyNumber, ResultBadge, StatusLabel, TrickPile } from '../game/SeatBits';
 import { TrickView } from '../game/TrickView';
 import { type Pt, type TableGeom, useTableLayout } from '../layout';
 import { FELTS, NOISE_BG } from '../theme';
@@ -76,6 +76,7 @@ export function GameScreen() {
   const L = useTableLayout(g?.numSeats ?? 4);
   const lastPile = useRef<Pt | null>(null);
   const endShown = useGameOverShown(g);
+  const actions = usePanelActions(g);
   if (!g) {
     if (!online) return null;
     return (
@@ -90,7 +91,9 @@ export function GameScreen() {
   const dealing = intro !== 'done';
   if (g.trick && g.trick.winner >= 0) lastPile.current = L.seats[g.trick.winner]?.pile ?? L.humanPile;
   const combo = comboKindForHuman(g);
-  const canTapTable = isHumanTurn(g) || !!combo || (g.phase === 'trickEnd' && collect === 'tap');
+  // a tap on the table presses the panel's main button (play the picked cards, next round…)
+  const tapMain = actions.tapAnywhere && actions.main ? actions.main.onClick : null;
+  const canTapTable = !!tapMain || isHumanTurn(g) || !!combo || (g.phase === 'trickEnd' && collect === 'tap');
   const redealMine = g.phase === 'redeal' && g.turn === HUMAN && !dealing;
 
   return (
@@ -100,6 +103,8 @@ export function GameScreen() {
       <div className="panel-white absolute inset-x-0 bottom-0 z-[49]" style={{ top: L.panelTop }} />
 
       <div data-table-column className="absolute inset-y-0 select-none" style={{ left: L.left, width: L.w }}>
+        {/* anywhere on the felt: the same as the panel's main button */}
+        <div aria-hidden className="absolute inset-0 z-[1]" style={{ cursor: tapMain ? 'pointer' : 'default' }} onClick={() => tapMain?.()} />
         {/* top bar: menu and sound on the left, the rules in the middle, the bet (online) on the right */}
         <div className="absolute inset-x-0 z-40 flex items-center justify-between px-2" style={{ top: L.barY - 20, height: 40 }}>
           <div className="flex items-center gap-1.5">
@@ -139,13 +144,14 @@ export function GameScreen() {
           aria-label="table"
           className="absolute z-[45] rounded-3xl"
           style={{ left: L.trick.x, top: L.trick.y, width: L.trick.w, height: L.trick.h, cursor: canTapTable ? 'pointer' : 'default' }}
-          onClick={tapTable}
+          onClick={() => (tapMain ? tapMain() : tapTable())}
         />
         <TrickView g={g} L={L} winnerPile={lastPile.current} />
         <TablePoints g={g} L={L} />
 
         <Hand g={g} L={L} hidden={dealing} />
         <BottomPanel g={g} L={L} />
+        <PenaltyNumber g={g} seat={HUMAN} at={L.seats[HUMAN].penalty} size={L.numSize} />
         <StatusLabel seat={HUMAN} at={L.seats[HUMAN].status} />
         <ResultBadge g={g} seat={HUMAN} at={L.seats[HUMAN].badge} showPlace={endShown} />
 

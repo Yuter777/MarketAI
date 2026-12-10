@@ -7,13 +7,14 @@ import { SeatAvatar } from '../components/Avatar';
 import { CardBack } from '../components/Card';
 import type { TableGeom } from '../layout';
 import { seatName } from '../names';
-import { PenaltyBadge, ResultBadge, StatusLabel, TrickPile } from './SeatBits';
+import { PenaltyNumber, ResultBadge, StatusLabel, TrickPile } from './SeatBits';
 import { TimerFrame } from './TimerFrame';
 
 /**
- * Another player at the top of the table: square avatar with the name inside, the
- * cards they hold fanned out under it, their taken tricks beside it, the penalty in
- * the corner, a running frame while it is their turn, short words over it.
+ * Another player at the table: square avatar with the name inside, the cards they
+ * hold fanned out under it, their taken tricks beside it, their penalty written large
+ * on the felt under the cards, a running frame while it is their turn, short words
+ * over it.
  */
 export function Seat({
   g,
@@ -32,7 +33,8 @@ export function Seat({
 }) {
   const t = useT();
   const lang = useSettings((s) => s.lang);
-  const deadlineAt = useGame((s) => s.online?.deadlineAt ?? 0);
+  // while our move is on its way the next player's clock is not known yet
+  const deadlineAt = useGame((s) => (s.online && !s.online.sending ? s.online.deadlineAt : 0));
   const deadlineTotal = useGame((s) => s.online?.deadlineTotal ?? 0);
   const spot = L.seats[seat];
   if (!spot) return null;
@@ -71,8 +73,8 @@ export function Seat({
             <span className="rotate-[-12deg] rounded bg-rose-600/90 px-1.5 text-[11px] font-black uppercase text-white">{t('out')}</span>
           </div>
         )}
-        <PenaltyBadge value={g.teams[team].penalty} limit={g.settings.penaltyLimit} size={A} />
       </div>
+      <PenaltyNumber g={g} seat={seat} at={spot.penalty} size={L.numSize} />
       <StatusLabel seat={seat} at={spot.status} />
       <ResultBadge g={g} seat={seat} at={spot.badge} showPlace={showPlace} />
     </>

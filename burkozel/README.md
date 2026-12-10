@@ -9,7 +9,7 @@ reklama ham, pul ham yo'q (tangalar bepul). Paket: `uz.yuter.bura`.
 - **Veb-sayt:** Vue 3 + Tailwind (`web/`) — **https://bura-karta.vercel.app**
 
 Litsenziyalar: karta rasmlari — **"Public Domain and CC0 Playing Cards"** (CC0 1.0, `public/cards/LICENSE-CC0.txt`);
-avatarlar — **"Avataaars" by Pablo Stanley** (shaxsiy va tijoriy foydalanish uchun bepul, DiceBear orqali, `public/avatars/LICENSE.txt`); shrift — Nunito (OFL).
+avatarlar — **"Avataaars" by Pablo Stanley** (shaxsiy va tijoriy foydalanish uchun bepul, DiceBear orqali, `public/avatars/LICENSE.txt`); shriftlar — Nunito va sarlavhalar uchun Rubik (ikkalasi ham OFL).
 Ovozlar (WebAudio sintezi) va qolgan dizayn original; tashqi ko'rinish boshqa ilovaga o'xshatilmagan (Google Play "impersonation" qoidasi).
 
 - **Bosh menyu**: profil (avatar, daraja, tangalar), **KOMPYUTER BILAN** (sariq) va **ONLAYN** (yashil), Profil / Missiyalar / Sozlamalar / Qoidalar
@@ -189,11 +189,11 @@ Bosh menyuda **ONLINE** → Durak uslubidagi lobbi (pastda: Profil · Ochiq · S
 - **Tangalar bepul** (reklama ham, xarid ham yo'q): boshida 1000, har kuni sovg'a (+300, 200 dan kam bo'lsa 1000 gacha
   to'ldiriladi). Har o'yinchi stavka tikadi, bank g'olibga (2×2 da ikkala sherikka) ketadi.
 - **Ochiq / Shaxsiy:** kutayotgan stollar ro'yxati (ismlar, stavka, 1/3 joylar, rejim belgilari); shaxsiy stollar parol bilan.
-  **Tez o'yin** — mos ochiq stolga o'tiradi yoki yangisini ochadi.
+  **Tez o'yin** — 2 kishilik ochiq stolga o'tiradi yoki yangisini ochadi.
 - **Yaratish:** stavka (bepul … 100K), o'yinchilar 2/3/4/2×2, 12 yoki 24 jarima, rejimlar, ixtiyoriy parol.
-- **Kutish xonasi:** joylar to'lishi bilan o'yin boshlanadi; stol egasi "Kompyuter bilan boshlash" bilan bo'sh joylarga
-  kompyuter qo'yishi mumkin.
-- **O'yin:** stol, kartalar va animatsiyalar oflayndagi bilan bir xil. **Har yurishga 30 soniya**: yurish navbati kimda bo'lsa,
+- **Kutish xonasi:** o'yin stolining o'zida kutiladi — bo'sh o'rinlarda avatar o'rniga yuklanish belgisi aylanadi. Joylar
+  to'lishi bilan o'yin boshlanadi; stol egasi "Kompyuter bilan boshlash" bilan bo'sh joylarga kompyuter qo'yishi mumkin.
+- **O'yin:** stol, kartalar va animatsiyalar oflayndagi bilan bir xil; kompyuter taxminan yarim soniyada yuradi. **Har yurishga 30 soniya**: yurish navbati kimda bo'lsa,
   uning avatari atrofidagi ramka kamayib boradi (yashil → sariq → qizil). **Vaqtida yurmagan o'yinchi yutqazadi** (2 kishilik
   yoki 2×2 o'yinda raqib darhol g'olib; 3–4 kishida o'sha raund oxirigacha kartalarini kompyuter tashlaydi, keyin u chiqadi).
   **O'yindan chiqib ketish ham yutqazish** hisoblanadi; stavka qaytmaydi.

@@ -41,6 +41,7 @@ interface GameRow {
   stakes: number[];
   timeouts: number[];
   deadline: string;
+  updated_at: string;
   settled: boolean;
 }
 
@@ -50,8 +51,11 @@ const db: SupabaseClient = createClient(URL_, SERVICE, { auth: { persistSession:
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  // x-region: the app asks for the function to run next to the database (eu-central-1)
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-region',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  // Without this the browser / app asks again before every request after 5 s of quiet: one more trip to the server.
+  'Access-Control-Max-Age': '86400',
 };
 
 class Fail extends Error {
@@ -71,9 +75,11 @@ const STAKES = [0, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100
 // How long each kind of wait lasts on the server (ms).
 const T_HUMAN = 30_000;
 const T_DECIDE = 15_000;
-const T_BOT = 900;
-const T_TRICK = 1_400;
-const T_ROUND = 7_000;
+const T_BOT = 450;
+const T_TRICK = 900;
+const T_ROUND = 5_000;
+/** A computer's step may be asked for this much ahead of its time (the phone asks early to hide the network delay). */
+const EARLY_MAX = 400;
 const AWAY_AFTER = 2; // decision timeouts in a row (redeal / Bura) → the computer decides at once from then on
 // Not moving in time (lead / answer) or leaving the table loses the game: see `forfeit` in the engine.
 
@@ -100,6 +106,15 @@ function cleanAvatar(v: unknown): number {
 async function userOf(req: Request): Promise<string> {
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
   if (!token) throw new Fail('auth', 401);
+  // The sign-in token is checked here with the project's public key (fetched once, then kept in memory),
+  // so a move does not wait for a call to the auth server. That call is still made if this check fails.
+  try {
+    const { data } = await db.auth.getClaims(token);
+    const claims = data?.claims;
+    if (claims && claims.role === 'authenticated' && typeof claims.sub === 'string' && claims.sub) return claims.sub;
+  } catch {
+    // checked below
+  }
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) throw new Fail('auth', 401);
   return data.user.id;
@@ -274,7 +289,10 @@ async function join(uid: string, body: Json) {
       await changeCoins(uid, room.stake); // somebody else changed the room first — try again
       continue;
     }
-    if (seats.every((s) => s !== null)) return { room: await startGame(saved) };
+    if (seats.every((s) => s !== null)) {
+      const started = await startGame(saved);
+      return { room: started.room, row: rowFor(started.game, uid) };
+    }
     return { room: saved };
   }
   throw new Fail('busy', 409);
@@ -317,27 +335,22 @@ async function start(uid: string, body: Json) {
   const room = await loadRoom(String(body.roomId));
   if (room.owner !== uid) throw new Fail('not_owner', 403);
   if (room.status !== 'waiting') return { room };
-  return { room: await startGame(room) };
+  const started = await startGame(room);
+  return { room: started.room, row: rowFor(started.game, uid) };
 }
 
-/** Quick game: sit at an open table you can afford (same player count first), or open one. */
+/** Quick game: sit at an open table you can afford with the asked player count, or open one. */
 async function quick(uid: string, body: Json) {
   const current = await activeRoomOf(uid);
   if (current) return { room: current };
   const p = await profileOf(uid);
-  const mode = String(body.mode ?? '');
+  const mode = ['2', '3', '4', '2x2'].includes(String(body.mode)) ? String(body.mode) : '';
   const since = new Date(Date.now() - 20 * 60_000).toISOString();
-  const { data } = await db
-    .from('rooms')
-    .select('*')
-    .eq('status', 'waiting')
-    .eq('private', false)
-    .lte('stake', p.coins)
-    .gte('updated_at', since)
-    .order('created_at', { ascending: true })
-    .limit(30);
+  let query = db.from('rooms').select('*').eq('status', 'waiting').eq('private', false).lte('stake', p.coins).gte('updated_at', since);
+  // only tables for the asked number of players (the app asks for two)
+  if (mode) query = query.eq('mode', mode);
+  const { data } = await query.order('created_at', { ascending: true }).limit(30);
   const open = ((data ?? []) as Room[]).filter((r) => r.seats.some((s) => s === null));
-  open.sort((a, b) => Number(b.mode === mode) - Number(a.mode === mode));
   for (const r of open) {
     try {
       return await join(uid, { roomId: r.id });
@@ -367,6 +380,13 @@ function waitFor(state: any, g: Pick<GameRow, 'seat_users' | 'timeouts'>): numbe
   return state.phase === 'lead' || state.phase === 'follow' ? T_HUMAN : T_DECIDE;
 }
 
+/** The caller's own `seat_views` row for this game state (sent back so the phone needs no extra read). */
+function rowFor(g: GameRow, uid: string) {
+  const seat = g.seat_users.indexOf(uid);
+  if (seat < 0) return undefined;
+  return { game_id: g.id, version: g.version, deadline: g.deadline, updated_at: g.updated_at, view: seatView(g.state, seat) };
+}
+
 async function writeViews(g: GameRow) {
   const rows = g.seat_users
     .map((user, seat) => ({ user, seat }))
@@ -376,7 +396,7 @@ async function writeViews(g: GameRow) {
   if (error) throw new Fail('views');
 }
 
-async function startGame(room: Room): Promise<Room> {
+async function startGame(room: Room): Promise<{ room: Room; game: GameRow }> {
   const n = SEATS[room.mode];
   const seats = room.seats.slice();
   let botAvatar = 0;
@@ -393,7 +413,9 @@ async function startGame(room: Room): Promise<Room> {
   };
   const state = createGame({ settings, seed: randomSeed(), humans: seatUsers.map((u) => !!u) });
   const base = { seat_users: seatUsers, timeouts: seatUsers.map(() => 0) };
-  const deadline = new Date(Date.now() + waitFor(state, base) + 2500).toISOString(); // + time for the deal animation
+  // + about the time the phones spend dealing the cards out (4 cards a player, then the trump), so a
+  // computer that starts plays right after the deal instead of the table standing still
+  const deadline = new Date(Date.now() + waitFor(state, base) + state.numSeats * 320 + 250).toISOString();
   const { data: game, error } = await db
     .from('games')
     .insert({ room_id: room.id, state, seat_users: seatUsers, stakes: seatUsers.map((u) => (u ? room.stake : 0)), timeouts: base.timeouts, deadline })
@@ -406,7 +428,7 @@ async function startGame(room: Room): Promise<Room> {
     throw new Fail('busy', 409);
   }
   await writeViews(game as GameRow);
-  return saved;
+  return { room: saved, game: game as GameRow };
 }
 
 // deno-lint-ignore no-explicit-any
@@ -465,7 +487,7 @@ async function move(uid: string, body: Json) {
   const timeouts = g.timeouts.slice();
   timeouts[seat] = 0; // back at the table
   const next = await commit(g, state, timeouts);
-  return { version: next.version };
+  return { version: next.version, row: rowFor(next, uid) };
 }
 
 /** Anyone at the table may call this once the deadline has passed: the server takes the next system / bot / timeout step. */
@@ -477,7 +499,13 @@ async function tick(uid: string, body: Json) {
     if (!g.settled) await settle(g);
     return { version: g.version, over: true };
   }
-  if (left > 250) return { version: g.version, wait: left };
+  if (left > 0) {
+    // The phones ask a moment ahead of the deadline, so the network delay is hidden: a
+    // computer's step is then taken right on time. A person's time is never cut short.
+    const wait = waitFor(g.state, g);
+    if (left > EARLY_MAX || wait === T_HUMAN || wait === T_DECIDE) return { version: g.version, wait: left };
+    await new Promise((r) => setTimeout(r, left));
+  }
   let state;
   const timeouts = g.timeouts.slice();
   if (g.state.phase === 'trickEnd') state = applyMove(g.state, { type: 'collect' });
@@ -500,8 +528,17 @@ async function tick(uid: string, body: Json) {
       if (base !== g.state) state = { ...state, events: [...base.events, ...state.events] };
     }
   }
-  const next = await commit(g, state, timeouts);
-  return { version: next.version };
+  let next;
+  try {
+    next = await commit(g, state, timeouts);
+  } catch (e) {
+    // Every phone at the table asks for the step; another one got it in first. Answer with the
+    // result, so this phone does not have to wait for it to come by realtime.
+    if (!(e instanceof Fail && e.code === 'stale')) throw e;
+    const now = await loadGame(g.id);
+    return { version: now.version, row: rowFor(now, uid) };
+  }
+  return { version: next.version, row: rowFor(next, uid) };
 }
 
 /** `seat` left the table: their team loses (see `forfeit`); retried if another step got in first. */

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { suitOf } from '../engine/deck';
-import { IllegalMoveError, applyMove, createGame, maxLeadCount } from '../engine/game';
+import { IllegalMoveError, applyMove, createGame, hasForfeited, maxLeadCount } from '../engine/game';
 import type { Card, GameEvent, GameState, Move, Suit } from '../engine/types';
 import { type TKey, translate } from '../i18n';
 import { api, sb, userId } from '../online/client';
@@ -54,8 +54,9 @@ export interface OnlineMatch {
   sending: boolean;
 }
 
-/** A row of `seat_views` as the server writes it. */
+/** A row of `seat_views` as the server writes it (the server also sends the caller's row back with each answer). */
 export interface OnlineView {
+  game_id?: string;
   version: number;
   deadline: string;
   updated_at: string;
@@ -83,8 +84,8 @@ interface GameStore {
   setScreen: (s: Screen) => void;
   /** Open an online game (identities: who sits where, seat 0 = this player). */
   startOnline: (roomId: string, gameId: string, identities: SeatIdentity[]) => void;
-  /** A newer view of the online game arrived. */
-  receiveOnline: (row: OnlineView) => void;
+  /** A newer view of the online game arrived (`force`: also the same version, to undo a move shown ahead of the server). */
+  receiveOnline: (row: OnlineView, force?: boolean) => void;
   /** Leave the online table (a bot finishes the game for us) and go back to the lobby. */
   leaveOnline: () => void;
   newGame: () => void;
@@ -203,28 +204,32 @@ export const useGame = create<GameStore>((set, get) => {
       }));
     },
 
-    receiveOnline: (row) => {
+    receiveOnline: (row, force = false) => {
       const st = get();
       const on = st.online;
-      if (!on || !row?.view || row.version <= on.version) return;
+      if (!on || !row?.view) return;
+      if (row.game_id && row.game_id !== on.gameId) return;
+      if (row.version < on.version || (row.version === on.version && !force)) return;
+      // the same version again (force): only put the server's cards back, its events were shown already
+      const fresh = row.version > on.version;
       const prev = st.game;
       const next = row.view;
       // While the cards are being dealt, later moves wait until the deal animation ends.
-      if (st.intro === 'dealing' && prev && prev.round === next.round && !next.events.some((e) => e.type === 'redeal')) {
+      if (fresh && st.intro === 'dealing' && prev && prev.round === next.round && !next.events.some((e) => e.type === 'redeal')) {
         if (!heldView || heldView.version < row.version) heldView = row;
         return;
       }
       const sound = useSettings.getState().sound;
-      // a card (set) went onto the table
+      // a card (set) went onto the table (our own move was shown already, when it was made)
       const plays = (g: GameState | null) => (g?.trick ? g.trick.plays.length : 0);
-      if (prev && next.trick && (plays(next) > plays(prev) || (prev.trick === null && plays(next) > 0))) {
+      if (fresh && prev && next.trick && (plays(next) > plays(prev) || (prev.trick === null && plays(next) > 0))) {
         playSound('card', sound);
         const last = next.trick.plays[next.trick.plays.length - 1];
         if (last.kind !== 'lead') say(last.player, last.kind === 'beat' ? 'stBeat' : 'stThrow');
       }
       let resultRecorded = st.resultRecorded;
-      if (prev) for (const ev of next.events) handleEvent(ev, next, get, set, sound);
-      if (prev && (next.phase === 'roundEnd' || next.phase === 'gameOver') && prev.phase !== 'roundEnd' && prev.phase !== 'gameOver') {
+      if (fresh && prev) for (const ev of next.events) handleEvent(ev, next, get, set, sound);
+      if (fresh && prev && (next.phase === 'roundEnd' || next.phase === 'gameOver') && prev.phase !== 'roundEnd' && prev.phase !== 'gameOver') {
         const r = next.roundResult;
         if (r && prev.active[HUMAN]) recordRoundProgress(next);
         if (!resultRecorded && next.phase === 'gameOver') {
@@ -236,7 +241,7 @@ export const useGame = create<GameStore>((set, get) => {
       }
       // new cards on the table (first view, next round, redeal) play the deal animation
       let intro: Intro = st.intro;
-      if (!prev || prev.round !== next.round || next.events.some((e) => e.type === 'redeal')) intro = 'dealing';
+      if (!prev || prev.round !== next.round || (fresh && next.events.some((e) => e.type === 'redeal'))) intro = 'dealing';
       const deadlineTotal = Math.max(0, Date.parse(row.deadline) - Date.parse(row.updated_at));
       const deadlineAt = Date.now() + deadlineTotal;
       set((s) => ({
@@ -387,10 +392,11 @@ export const useGame = create<GameStore>((set, get) => {
       if ('player' in move && move.player === HUMAN) rememberLaunch(game.hands[HUMAN]);
       const on = get().online;
       if (on) {
-        // Online: check it here first (instant feedback), then let the server decide.
-        if (!('player' in move) || move.player !== HUMAN || on.sending) return false;
+        // Online: check it here first, then let the server decide.
+        if (!('player' in move) || move.player !== HUMAN || on.sending || hasForfeited(game, HUMAN)) return false;
+        let local: GameState;
         try {
-          applyMove(game, move);
+          local = applyMove(game, move);
         } catch (e) {
           if (e instanceof IllegalMoveError) {
             shake();
@@ -398,14 +404,21 @@ export const useGame = create<GameStore>((set, get) => {
           }
           throw e;
         }
-        set({ online: { ...on, sending: true } });
-        api('move', { gameId: on.gameId, move })
-          .then(() => refreshOnline(get))
+        if (move.type === 'lead' || move.type === 'beat' || move.type === 'discard') {
+          // Our own cards go onto the table at once; the server's answer (the same cards) follows.
+          const sound = useSettings.getState().sound;
+          playSound('card', sound);
+          if (move.type !== 'lead') say(HUMAN, move.type === 'beat' ? 'stBeat' : 'stThrow');
+          set((s) => ({ game: { ...local, events: [] }, selected: [], version: s.version + 1, online: { ...on, sending: true } }));
+        } else set({ online: { ...on, sending: true } });
+        api<{ version?: number; row?: OnlineView }>('move', { gameId: on.gameId, move })
+          .then((r) => (r?.row ? get().receiveOnline(r.row) : refreshOnline(get)))
           .catch(() => {
             const cur = get().online;
             if (cur) set({ online: { ...cur, sending: false } });
             shake();
-            void refreshOnline(get);
+            // the move did not count: show the server's table again
+            void refreshOnline(get, true);
           });
         return true;
       }
@@ -477,14 +490,17 @@ export const useGame = create<GameStore>((set, get) => {
 });
 
 
-/** Fetch this player's latest view of the online game (realtime may miss an update). */
-export async function refreshOnline(get: () => { online: OnlineMatch | null; receiveOnline: (row: OnlineView) => void } = useGame.getState): Promise<void> {
+/** Fetch this player's latest view of the online game (realtime may miss an update); `force` also re-shows the same version. */
+export async function refreshOnline(
+  get: () => { online: OnlineMatch | null; receiveOnline: (row: OnlineView, force?: boolean) => void } = useGame.getState,
+  force = false,
+): Promise<void> {
   const on = get().online;
   if (!on) return;
   const uid = await userId();
   if (!uid) return;
-  const { data } = await sb().from('seat_views').select('version, deadline, updated_at, view').eq('game_id', on.gameId).eq('user_id', uid).maybeSingle();
-  if (data) get().receiveOnline(data as OnlineView);
+  const { data } = await sb().from('seat_views').select('game_id, version, deadline, updated_at, view').eq('game_id', on.gameId).eq('user_id', uid).maybeSingle();
+  if (data) get().receiveOnline(data as OnlineView, force);
 }
 
 

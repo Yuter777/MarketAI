@@ -102,12 +102,11 @@ function OpenTab() {
   const quick = useOnline((s) => s.quick);
   const join = useOnline((s) => s.joinRoom);
   const busy = useOnline((s) => s.busy);
-  const mode = useSettings((s) => s.mode);
   const open = rooms.filter((r) => !r.private);
   return (
     <div>
       <div className="px-2 pb-3 pt-1">
-        <button type="button" disabled={busy} className="btn-gold btn-gold-big flex w-full items-center justify-center gap-2" onClick={() => void quick(mode)}>
+        <button type="button" disabled={busy} className="btn-gold btn-gold-big flex w-full items-center justify-center gap-2" onClick={() => void quick('2')}>
           <Icon name="play" size={18} /> {t('quickGame')}
         </button>
       </div>
