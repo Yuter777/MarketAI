@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - 'burkozel/**'
+      - '!burkozel/promo-video/**'
       - '.github/workflows/burkozel-android.yml'
   pull_request:
     paths:
       - 'burkozel/**'
+      - '!burkozel/promo-video/**'
   workflow_dispatch:
 
 jobs:

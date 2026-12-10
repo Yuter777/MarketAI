@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - 'burkozel/**'
+      - '!burkozel/promo-video/**'
       - '.github/workflows/bura-web.yml'
   workflow_dispatch:
 

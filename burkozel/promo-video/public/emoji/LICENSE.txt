@@ -1,0 +1,4 @@
+Emoji pictures: drawn from the "Noto Color Emoji" font by Google
+(SIL Open Font License 1.1, https://github.com/googlefonts/noto-emoji).
+File name = the emoji's Unicode code point(s) in hex, e.g. 1f60f.png = 😏, 2705.png = ✅.
+Emoji without a picture here are drawn with the computer's own emoji font.
