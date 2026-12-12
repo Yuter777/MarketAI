@@ -28,11 +28,24 @@ export function autoSelection(g: GameState): Card[] {
   return g.trick && g.trick.count === hand.length ? hand.slice() : [];
 }
 
+/**
+ * A human lead never leaves cards of the led suit behind: the chosen cards go out together
+ * with every other card of that suit in the hand (up to how many may be led at once).
+ */
+export function wholeSuitLead(g: GameState, cards: readonly Card[]): Card[] {
+  if (cards.length === 0) return [];
+  const s = suitOf(cards[0]);
+  const rest = g.hands[HUMAN].filter((c) => suitOf(c) === s && !cards.includes(c));
+  return [...cards, ...rest].slice(0, Math.max(cards.length, maxLeadCount(g)));
+}
+
 /** Play `cards` for the human: a lead, or (when answering) beat if they can, else throw them. */
 export function playSelection(game: GameState, cards: Card[], play: (m: Move) => boolean): boolean {
   if (game.phase === 'lead') {
-    if (cards.length >= 1 && cards.length <= maxLeadCount(game) && allSameSuit(cards)) return play({ type: 'lead', player: HUMAN, cards });
-    return false;
+    if (cards.length < 1 || !allSameSuit(cards)) return false;
+    const lead = wholeSuitLead(game, cards);
+    if (lead.length > maxLeadCount(game)) return false;
+    return play({ type: 'lead', player: HUMAN, cards: lead });
   }
   const trick = game.trick!;
   if (cards.length !== trick.count) return false;

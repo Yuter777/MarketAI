@@ -124,7 +124,14 @@ const tag = `${mode}-${vw}x${vh}`;
       if (s.phase === 'combo') move = moves.find((m) => m.declare);
       else if (s.phase === 'redeal') move = moves[0];
       else if (s.phase === 'follow') move = moves.find((m) => m.type === 'beat') || moves.find((m) => m.type === 'discard');
-      else move = moves[Math.floor(Math.random() * moves.length)];
+      else {
+        // A lead always takes every card of its suit along (up to the lead limit): pick among those.
+        const maxLen = Math.max(...moves.map((m) => m.cards.length));
+        const suitOf = (c) => Math.floor(c / 9);
+        const whole = moves.filter((m) => m.cards.length === Math.min(maxLen, s.hand.filter((c) => suitOf(c) === suitOf(m.cards[0])).length));
+        const pool = whole.length ? whole : moves;
+        move = pool[Math.floor(Math.random() * pool.length)];
+      }
       history.push({ phase: s.phase, hand: s.hand, selected: s.selected, move });
       if (history.length > 6) history.shift();
 
