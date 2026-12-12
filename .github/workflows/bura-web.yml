@@ -1,0 +1,55 @@
+name: Bura web
+
+# The Vue web site: builds it, plays a game in Chromium through the real controls
+# (taps, drags, touch), and checks that the live site opens for anyone (no login).
+on:
+  push:
+    paths:
+      - 'burkozel/**'
+      - '!burkozel/promo-video/**'
+      - '.github/workflows/bura-web.yml'
+  workflow_dispatch:
+
+# A newer push to the same branch replaces a run still waiting or running (saves Mac minutes).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: burkozel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: burkozel/package-lock.json
+      - run: npm ci
+      - run: npm run build:web
+      - name: Install Playwright with Chromium
+        run: |
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Play the site in Chromium (a game vs the computer, then touch input)
+        run: |
+          npx vite preview --config vite.web.config.ts --port 4174 --strictPort &
+          npx wait-on -t 30000 http://localhost:4174 2>/dev/null || sleep 5
+          node scripts/e2e-web.cjs http://localhost:4174 build/web-shots 3 medium uz 390x844
+          node scripts/e2e-web-touch.cjs http://localhost:4174
+      - name: The live site opens without a login
+        run: |
+          code=$(curl -sSL -o live.html -w '%{http_code}' https://bura-karta.vercel.app/)
+          echo "HTTP $code"; grep -o '<title>[^<]*</title>' live.html || true
+          test "$code" = 200
+          grep -q 'Bura' live.html && grep -q '/assets/index-' live.html
+          curl -sSf -o /dev/null -w 'card picture: HTTP %{http_code} %{content_type}\n' https://bura-karta.vercel.app/cards/0.webp
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bura-web-shots
+          path: burkozel/build/web-shots/

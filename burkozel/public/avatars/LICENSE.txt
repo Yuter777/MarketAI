@@ -1,0 +1,3 @@
+Avatars: "Avataaars" by Pablo Stanley (https://avataaars.com/),
+free for personal and commercial use. Generated locally with DiceBear (MIT, https://www.dicebear.com/)
+by scripts/gen-avatars.mjs.

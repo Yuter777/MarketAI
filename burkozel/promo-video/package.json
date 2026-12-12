@@ -1,0 +1,27 @@
+{
+  "name": "bura-promo-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bura: Instagram Reels promo video (Remotion)",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render BuraPromo out/bura-promo.mp4",
+    "still": "remotion still BuraPromo out/kadr.png --frame=420",
+    "typecheck": "tsc --noEmit",
+    "sync-assets": "node scripts/copy-game-assets.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/rubik": "5.3.1",
+    "@remotion/cli": "4.0.549",
+    "@remotion/layout-utils": "4.0.549",
+    "@remotion/studio": "4.0.549",
+    "@remotion/transitions": "4.0.549",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.32",
+    "typescript": "5.9.3"
+  }
+}

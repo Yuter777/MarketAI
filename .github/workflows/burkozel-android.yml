@@ -1,0 +1,40 @@
+name: Burkozyol Android
+
+on:
+  push:
+    paths:
+      - 'burkozel/**'
+      - '!burkozel/promo-video/**'
+      - '.github/workflows/burkozel-android.yml'
+  pull_request:
+    paths:
+      - 'burkozel/**'
+      - '!burkozel/promo-video/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: burkozel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: burkozel/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # The GitHub Ubuntu runner already has the Android SDK (ANDROID_HOME).
+      - run: npm run apk:debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: burkozyol-debug-apk
+          path: burkozel/android/app/build/outputs/apk/debug/app-debug.apk

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Google Play Games Services project id. Replace 0 with the number shown in
+      Play Console → Grow users → Play Games Services → Setup and management → Configuration.
+      While it is 0 the game works normally and cloud save stays switched off.
+    -->
+    <string name="game_services_project_id" translatable="false">0</string>
+</resources>
