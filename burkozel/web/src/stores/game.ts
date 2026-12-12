@@ -264,8 +264,8 @@ export const useGame = defineStore('game', () => {
     const cur = selected.value;
     let next: Card[];
     if (g.phase === 'lead') {
-      // One tap picks up the whole suit; tap a picked card to put it back.
-      if (cur.includes(c)) next = cur.filter((x) => x !== c);
+      // One tap picks up the whole suit (it is always led together); tap a picked card to put them all back.
+      if (cur.includes(c)) next = [];
       else if (cur.length > 0 && suitOf(cur[0]) === suitOf(c)) next = [...cur, c].slice(0, maxLeadCount(g));
       else {
         const same = g.hands[HUMAN].filter((x) => suitOf(x) === suitOf(c) && x !== c);
@@ -305,6 +305,7 @@ export const useGame = defineStore('game', () => {
     const cur = selected.value;
     let cards: Card[];
     if (g.phase === 'lead') {
+      // The dragged card leads together with every other card of its suit (playSelection adds them).
       cards = cur.includes(c) ? cur : [c];
     } else {
       const need = g.trick!.count;

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { applyMove } from '../src/engine/game';
-import type { GameState } from '../src/engine/types';
+import type { Card, GameState } from '../src/engine/types';
 import { autoSelection } from '../src/store/gameStore';
+import { playSelection, wholeSuitLead } from '../src/store/gameRules';
 import { cs, position } from './helpers';
 
 describe('automatic card selection for the human', () => {
@@ -88,5 +89,40 @@ describe('penalty limit chosen on the create-game screen', () => {
     const { rulesFrom, DEFAULT_SETTINGS } = await import('../src/store/settings');
     expect(rulesFrom({ ...DEFAULT_SETTINGS, penaltyLimit: 24 }).penaltyLimit).toBe(24);
     expect(DEFAULT_SETTINGS.penaltyLimit).toBe(12);
+  });
+});
+
+describe('a lead takes every card of its suit along', () => {
+  const lead = (s: GameState, cards: string) => {
+    let played: Card[] | null = null;
+    const ok = playSelection(s, cs(cards), (m) => {
+      if (m.type === 'lead') played = m.cards;
+      return true;
+    });
+    return { ok, played: played as Card[] | null };
+  };
+
+  it('one diamond played → the other diamond goes with it', () => {
+    const s = position({ hands: ['8D 7D 8H 6S', 'KC 6C 7C 8C'], trumpCard: 'AC' });
+    const { ok, played } = lead(s, '8D');
+    expect(ok).toBe(true);
+    expect(played!.slice().sort()).toEqual(cs('8D 7D').sort());
+  });
+
+  it('a lone card of its suit still goes alone', () => {
+    const s = position({ hands: ['8D 7D 8H 6S', 'KC 6C 7C 8C'], trumpCard: 'AC' });
+    expect(lead(s, '6S').played).toEqual(cs('6S'));
+  });
+
+  it('never more than the smallest hand allows (the picked card always goes)', () => {
+    const s = position({ settings: { combos: 'off' }, hands: ['6D 7D 8D', 'KC 6C'], trumpCard: 'AC' });
+    const { played } = lead(s, '8D');
+    expect(played!.length).toBe(2);
+    expect(played).toContain(cs('8D')[0]);
+  });
+
+  it('wholeSuitLead adds only the same suit', () => {
+    const s = position({ hands: ['8D 7D 8H 6S', 'KC 6C 7C 8C'], trumpCard: 'AC' });
+    expect(wholeSuitLead(s, cs('8H'))).toEqual(cs('8H'));
   });
 });
