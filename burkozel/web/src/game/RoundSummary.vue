@@ -107,7 +107,7 @@ const barColor = (penalty: number) => (penalty === 0 ? 'bg-amber-300' : penalty 
         </div>
       </div>
     </div>
-    <div v-if="$slots.default" class="pointer-events-auto mt-3">
+    <div v-if="$slots.default" class="mt-3">
       <slot />
     </div>
   </div>
