@@ -31,13 +31,17 @@ xcrun simctl io "$UDID" screenshot "$OUT/0-first-start.png"
 xcrun simctl spawn "$UDID" launchctl list | grep -q "uz.yuter.bura" && echo "app is running" || { echo "app is not running"; exit 1; }
 xcrun simctl terminate "$UDID" uz.yuter.bura || true
 
-# 2) the UI test: real taps through a game and into the online lobby
+# 2) the UI test: real taps through a game and into the online lobby.
+# On a busy CI runner XCUITest can time out starting the app right after the
+# simulator boots ("Timed out attempting to launch app"), though the app itself
+# started fine in step 1. A failed test gets one more try; two failures still fail.
 (cd ios-uitest && xcodegen generate --quiet)
 rm -rf build/uitest.xcresult
 set +e
 TEST_RUNNER_SCREENS_DIR="$OUT" xcodebuild test \
   -project ios-uitest/BuraUITests.xcodeproj -scheme BuraUITests \
   -destination "platform=iOS Simulator,id=$UDID" \
+  -retry-tests-on-failure -test-iterations 2 \
   -resultBundlePath build/uitest.xcresult > build/uitest.log 2>&1
 STATUS=$?
 set -e
