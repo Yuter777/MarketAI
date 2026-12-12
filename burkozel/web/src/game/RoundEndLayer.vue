@@ -59,7 +59,7 @@ const round = computed(() => props.g.roundResult?.round ?? 0);
     <!-- online the server deals the next round by itself after a short pause -->
     <RoundSummary v-else-if="game.online" :key="`on-${round}`" :g="g" :L="L">
       <template v-if="ready">
-        <div v-if="humanOut" class="flex flex-col items-center gap-2">
+        <div v-if="humanOut" class="pointer-events-auto flex flex-col items-center gap-2">
           <div class="text-center text-[16px] font-black text-rose-200">{{ t('youOut') }}</div>
           <GoldButton @click="game.leaveOnline()">{{ t('backToLobby') }}</GoldButton>
         </div>
@@ -71,7 +71,7 @@ const round = computed(() => props.g.roundResult?.round ?? 0);
       <TapToContinue v-if="ready && !humanOut" :L="L" silent />
       <RoundSummary :key="`me-${round}`" :g="g" :L="L">
         <template v-if="ready">
-          <div v-if="humanOut" class="flex flex-col items-center gap-2">
+          <div v-if="humanOut" class="pointer-events-auto flex flex-col items-center gap-2">
             <div class="text-center text-[16px] font-black text-rose-200">{{ t('youOut') }}</div>
             <div class="flex flex-wrap justify-center gap-2">
               <GoldButton @click="game.play({ type: 'nextRound' })">{{ t('watch') }}</GoldButton>
